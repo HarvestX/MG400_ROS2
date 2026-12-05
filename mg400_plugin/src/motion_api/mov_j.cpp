@@ -14,6 +14,8 @@
 
 #include "mg400_plugin/motion_api/mov_j.hpp"
 
+#include "pose_goal_error.hpp"
+
 namespace mg400_plugin
 {
 
@@ -170,24 +172,6 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     return;
   }
 
-  const auto is_goal_reached = [&](
-    const geometry_msgs::msg::Pose & pose,
-    const geometry_msgs::msg::Pose & goal) -> bool {
-      const double tolerance_m = 5e-3;  // 5 mm
-      const double tolerance_rad = 1.74e-2;  // pi/2 *10e-2
-      auto is_in_tolerance = [](
-        const double val, const double tolerance) -> bool {
-          return std::abs(val) < tolerance;
-        };
-
-      return is_in_tolerance(pose.position.x - goal.position.x, tolerance_m) &&
-             is_in_tolerance(pose.position.y - goal.position.y, tolerance_m) &&
-             is_in_tolerance(pose.position.z - goal.position.z, tolerance_m) &&
-             is_in_tolerance(
-        tf2::getYaw(pose.orientation) - tf2::getYaw(goal.orientation),
-        tolerance_rad);
-    };
-
   const auto update_pose =
     [&](geometry_msgs::msg::PoseStamped & msg) -> void
     {
@@ -207,7 +191,7 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
 
   while (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::RUNNING)) {
     if (this->node_clock_if_->get_clock()->now() - start > rclcpp::Duration(300ms)) {
-      if (is_goal_reached(feedback->current_pose.pose, this->tf_goal_.pose)) {
+      if (PoseGoalError(feedback->current_pose.pose, this->tf_goal_.pose).withinTolerance()) {
         RCLCPP_INFO(
           this->node_logging_if_->get_logger(),
           "Arm is already at the goal.");
@@ -248,9 +232,13 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     control_freq.sleep();
   }
 
-  while (!is_goal_reached(feedback->current_pose.pose, this->tf_goal_.pose) ||
-    !this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::ENABLE))
-  {
+  while (true) {
+    const PoseGoalError goal_error(feedback->current_pose.pose, this->tf_goal_.pose);
+    const auto mode = this->getCompletionMode();
+    if (goal_error.withinTolerance() && mode == RobotMode::ENABLE) {
+      break;
+    }
+
     if (!this->mg400_interface_->ok()) {
       RCLCPP_ERROR(this->node_logging_if_->get_logger(), "MG400 Connection Error");
       try {
@@ -281,7 +269,8 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     }
 
     if (this->node_clock_if_->get_clock()->now() - start > timeout) {
-      this->logExecutionTimeout();
+      goal_error.logTimeout(this->node_logging_if_->get_logger(), "MovJ", feedback->current_pose);
+      this->logCompletionMode(mode);
       try {
         const std::array<std::vector<int>, 6> error_id =
           this->mg400_interface_->dashboard_commander->getErrorId();

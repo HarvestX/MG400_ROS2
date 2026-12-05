@@ -169,7 +169,8 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
       const auto enable_duration_threshold = rclcpp::Duration::from_seconds(0.3);
 
       while (!enable_mode_confirmed) {
-        if (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::ENABLE)) {
+        const auto mode = this->getCompletionMode();
+        if (mode != RobotMode::ENABLE) {
           enable_start_time = rclcpp::Time();
 
           if (!this->mg400_interface_->ok()) {
@@ -185,7 +186,12 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
             return false;
           }
           if (this->node_clock_if_->get_clock()->now() - start > timeout) {
-            this->logExecutionTimeout();
+            RCLCPP_ERROR(
+              this->node_logging_if_->get_logger(),
+              "CommandQueue execution timeout: ENABLE check failed. "
+              "Completion requires continuous ENABLE for %g s",
+              enable_duration_threshold.seconds());
+            this->logCompletionMode(mode);
             append_error_id_to_result();
             return false;
           }
