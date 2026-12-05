@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#ifndef MG400_PLUGIN__MOTION_API__POSE_GOAL_ERROR_HPP_
-#define MG400_PLUGIN__MOTION_API__POSE_GOAL_ERROR_HPP_
+#ifndef MG400_PLUGIN__MOTION_API__GOAL_ERROR_POSE_HPP_
+#define MG400_PLUGIN__MOTION_API__GOAL_ERROR_POSE_HPP_
 
 #include <cmath>
 
@@ -66,4 +66,4 @@ private:
   double x, y, z, yaw;
 };
 }  // namespace mg400_plugin
-#endif  // MG400_PLUGIN__MOTION_API__POSE_GOAL_ERROR_HPP_
+#endif  // MG400_PLUGIN__MOTION_API__GOAL_ERROR_POSE_HPP_

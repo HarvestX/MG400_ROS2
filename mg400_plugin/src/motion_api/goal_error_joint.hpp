@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#ifndef MG400_PLUGIN__MOTION_API__JOINT_GOAL_ERROR_HPP_
-#define MG400_PLUGIN__MOTION_API__JOINT_GOAL_ERROR_HPP_
+#ifndef MG400_PLUGIN__MOTION_API__GOAL_ERROR_JOINT_HPP_
+#define MG400_PLUGIN__MOTION_API__GOAL_ERROR_JOINT_HPP_
 
 #include <array>
 #include <cmath>
@@ -58,4 +58,4 @@ private:
   double j1, j2, j3, j4;
 };
 }  // namespace mg400_plugin
-#endif  // MG400_PLUGIN__MOTION_API__JOINT_GOAL_ERROR_HPP_
+#endif  // MG400_PLUGIN__MOTION_API__GOAL_ERROR_JOINT_HPP_

@@ -14,7 +14,7 @@
 
 #include "mg400_plugin/motion_api/mov_l.hpp"
 
-#include "pose_goal_error.hpp"
+#include "goal_error_pose.hpp"
 
 namespace mg400_plugin
 {

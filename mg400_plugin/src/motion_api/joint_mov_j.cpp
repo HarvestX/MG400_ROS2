@@ -14,7 +14,7 @@
 
 #include "mg400_plugin/motion_api/joint_mov_j.hpp"
 
-#include "joint_goal_error.hpp"
+#include "goal_error_joint.hpp"
 
 namespace mg400_plugin
 {
