@@ -185,7 +185,7 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
             return false;
           }
           if (this->node_clock_if_->get_clock()->now() - start > timeout) {
-            RCLCPP_ERROR(this->node_logging_if_->get_logger(), "execution timeout");
+            this->logExecutionTimeout();
             append_error_id_to_result();
             return false;
           }

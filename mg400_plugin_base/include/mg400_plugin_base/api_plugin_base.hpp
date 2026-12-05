@@ -15,6 +15,7 @@
 #ifndef __MG400_PLUGIN_BASE_API_PLUGIN_BASE_HPP__
 #define __MG400_PLUGIN_BASE_API_PLUGIN_BASE_HPP__
 
+#include <cinttypes>
 #include <memory>
 #include <string>
 
@@ -23,6 +24,7 @@
 #include <rclcpp/node_interfaces/node_logging_interface.hpp>
 #include <rclcpp/node_interfaces/node_services_interface.hpp>
 #include <mg400_interface/mg400_interface.hpp>
+#include <mg400_interface/tcp_interface/realtime_data.hpp>
 
 namespace mg400_plugin_base
 {
@@ -99,6 +101,22 @@ class DashboardApiPluginBase
 class MotionApiPluginBase
   : public ApiPluginBase<mg400_interface::MotionCommander>
 {
+protected:
+  void logExecutionTimeout() const
+  {
+    const auto logger = this->node_logging_if_->get_logger();
+    RCLCPP_ERROR(logger, "execution timeout");
+    mg400_interface::RealTimeData data;
+    if (!this->mg400_interface_->realtime_tcp_interface->getRealtimeData(data)) {
+      RCLCPP_WARN(logger, "Current joint angles and robot mode unavailable: no realtime feedback");
+      return;
+    }
+
+    RCLCPP_ERROR(
+      logger, "Current joint angles (deg) = {%f, %f, %f, %f}",
+      data.q_actual[0], data.q_actual[1], data.q_actual[2], data.q_actual[3]);
+    RCLCPP_ERROR(logger, "Current robot mode = %" PRIu64, data.robot_mode);
+  }
 };
 }  // namespace mg400_plugin_base
 #endif

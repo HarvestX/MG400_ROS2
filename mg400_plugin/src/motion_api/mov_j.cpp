@@ -281,7 +281,7 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     }
 
     if (this->node_clock_if_->get_clock()->now() - start > timeout) {
-      RCLCPP_ERROR(this->node_logging_if_->get_logger(), "execution timeout");
+      this->logExecutionTimeout();
       try {
         const std::array<std::vector<int>, 6> error_id =
           this->mg400_interface_->dashboard_commander->getErrorId();
