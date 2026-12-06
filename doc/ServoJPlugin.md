@@ -10,6 +10,7 @@ Starting a session requires a connection to the robot.
 | Interface | Type | Purpose |
 | --- | --- | --- |
 | `servo_j_session` | `mg400_msgs/srv/ServoJSession` | Start or stop one session |
+| `finish_servo_j_segment` | `mg400_msgs/srv/FinishServoJSegment` | Finish a trajectory and retain the session |
 | `servo_j` | `mg400_msgs/msg/ServoJ` | Publish joint targets for that session |
 | `robot_state` | `mg400_msgs/msg/RobotState` | Check robot state and feedback freshness |
 
@@ -57,6 +58,11 @@ invalid `t` are ignored. A nonzero `t` must be finite and within
   when raw feedback is `ENABLE` or `RUNNING`. Other motion plugins
   check this state before accepting commands. This is not an atomic
   lock across all motion commands or external robot controls.
+- A client executing several trajectories under one reservation may call
+  `finish_servo_j_segment` with its session ID and current setpoint token.
+  On success the driver drops the pending point and issues the token for
+  the next trajectory. Use that token in `ServoJ.session_id` and the original
+  session ID for stop. Repeating the most recent finish returns the same token.
 - A matching stop request closes the stream and discards its pending setpoint.
   A setpoint already sent can still execute on the controller. Retrying the
   most recently released ID returns success without affecting a later session.

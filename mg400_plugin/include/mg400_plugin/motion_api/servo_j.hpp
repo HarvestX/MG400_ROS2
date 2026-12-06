@@ -25,6 +25,7 @@
 #include <mg400_common/mg400_ik_util.hpp>
 #include <mg400_interface/mg400_interface.hpp>
 #include <mg400_msgs/msg/servo_j.hpp>
+#include <mg400_msgs/srv/finish_servo_j_segment.hpp>
 #include <mg400_msgs/srv/servo_j_session.hpp>
 #include <mg400_plugin_base/api_plugin_base.hpp>
 
@@ -57,9 +58,12 @@ public:
 private:
   using Setpoint = mg400_msgs::msg::ServoJ;
   using Session = mg400_msgs::srv::ServoJSession;
+  using Finish = mg400_msgs::srv::FinishServoJSegment;
   using Clock = std::chrono::steady_clock;
 
   void onSession(const Session::Request::SharedPtr, Session::Response::SharedPtr);
+  void finishSegment(const Finish::Request::SharedPtr, Finish::Response::SharedPtr);
+  uint64_t nextId();
   void onSetpoint(const Setpoint::SharedPtr);
   void onSendTimer();
   void clearSessionLocked();
@@ -69,6 +73,7 @@ private:
 
   rclcpp::Subscription<Setpoint>::SharedPtr setpoint_sub_;
   rclcpp::Service<Session>::SharedPtr session_srv_;
+  rclcpp::Service<Finish>::SharedPtr finish_srv_;
   rclcpp::TimerBase::SharedPtr send_timer_;
 
   std::mutex mutex_;
@@ -77,6 +82,8 @@ private:
   bool have_new_target_{false};
   bool stale_warned_{false};
   uint64_t session_id_{0};
+  uint64_t setpoint_id_{0};
+  uint64_t finished_setpoint_id_{0};
   uint64_t next_session_id_{0};
   uint64_t released_session_id_{0};
   std::array<double, 4> target_{};

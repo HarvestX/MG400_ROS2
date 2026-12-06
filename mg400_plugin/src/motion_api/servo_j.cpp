@@ -62,6 +62,12 @@ void ServoJ::configure(
       onSession(req, res);
     }, rclcpp::ServicesQoS().get_rmw_qos_profile(),
     node_base_if_->get_default_callback_group());
+  finish_srv_ = rclcpp::create_service<Finish>(
+    node_base_if_, node_services_if_, "finish_servo_j_segment",
+    [this](const Finish::Request::SharedPtr req, Finish::Response::SharedPtr res) {
+      finishSegment(req, res);
+    }, rclcpp::ServicesQoS().get_rmw_qos_profile(),
+    node_base_if_->get_default_callback_group());
   send_timer_ = rclcpp::create_wall_timer(
     30ms, [this]() {onSendTimer();}, node_base_if_->get_default_callback_group(),
     node_base_if_.get(), node_timers_if_.get());
@@ -74,6 +80,7 @@ ServoJ::~ServoJ()
   send_timer_.reset();
   setpoint_sub_.reset();
   session_srv_.reset();
+  finish_srv_.reset();
 }
 
 void ServoJ::activate()
@@ -100,6 +107,8 @@ void ServoJ::clearSessionLocked()
     mg400_interface_->realtime_tcp_interface->endServoSession(last_send_);
   }
   session_id_ = 0;
+  setpoint_id_ = 0;
+  finished_setpoint_id_ = 0;
   stopping_ = false;
   have_new_target_ = false;
   stale_warned_ = false;
@@ -124,10 +133,8 @@ void ServoJ::onSession(
       res->message = "ServoJ start requires an idle, enabled robot and no active session";
       return;
     }
-    session_id_ = ++next_session_id_;
-    if (session_id_ == 0) {
-      session_id_ = ++next_session_id_;
-    }
+    session_id_ = nextId();
+    setpoint_id_ = session_id_;
     res->success = true;
     res->session_id = session_id_;
     res->message = "ServoJ session started";
@@ -152,10 +159,39 @@ void ServoJ::onSession(
   RCLCPP_INFO(node_logging_if_->get_logger(), "ServoJ session stopped");
 }
 
+uint64_t ServoJ::nextId()
+{
+  if (++next_session_id_ == 0) {
+    ++next_session_id_;
+  }
+  return next_session_id_;
+}
+
+void ServoJ::finishSegment(const Finish::Request::SharedPtr req, Finish::Response::SharedPtr res)
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (!available_ || stopping_ || !session_id_ || req->session_id != session_id_ ||
+    !req->setpoint_id || !mg400_interface_->robot_state_machine->isServoSessionActive())
+  {
+    return;
+  }
+  if (req->setpoint_id == setpoint_id_) {
+    // Reject late DDS samples from this trajectory even after the next one begins.
+    have_new_target_ = false;
+    last_receive_ = Clock::time_point{};
+    finished_setpoint_id_ = setpoint_id_;
+    setpoint_id_ = nextId();
+  }
+  if (req->setpoint_id == finished_setpoint_id_) {
+    res->success = true;
+    res->next_setpoint_id = setpoint_id_;
+  }
+}
+
 void ServoJ::onSetpoint(const Setpoint::SharedPtr msg)
 {
   std::lock_guard<std::mutex> lock(mutex_);
-  if (!available_ || stopping_ || session_id_ == 0 || msg->session_id != session_id_) {
+  if (!available_ || stopping_ || session_id_ == 0 || msg->session_id != setpoint_id_) {
     return;
   }
   if (!mg400_interface_->robot_state_machine->isServoSessionActive()) {

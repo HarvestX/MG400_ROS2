@@ -1,0 +1,7 @@
+# Close a trajectory within a retained session. Discards queued and late setpoints.
+uint64 session_id
+uint64 setpoint_id
+---
+bool success
+# Token for the next trajectory, sent in ServoJ.session_id.
+uint64 next_setpoint_id
