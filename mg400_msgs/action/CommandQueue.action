@@ -4,6 +4,7 @@ mg400_msgs/Command[] commands
 # result definition
 bool result
 mg400_msgs/ErrorID error_id
+mg400_msgs/TimeoutReason timeout_reason
 ---
 # feedback definition
 geometry_msgs/PoseStamped current_pose
