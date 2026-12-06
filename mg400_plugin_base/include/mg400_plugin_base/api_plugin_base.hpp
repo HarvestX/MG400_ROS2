@@ -15,7 +15,9 @@
 #ifndef __MG400_PLUGIN_BASE_API_PLUGIN_BASE_HPP__
 #define __MG400_PLUGIN_BASE_API_PLUGIN_BASE_HPP__
 
+#include <cinttypes>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include <rclcpp/rclcpp.hpp>
@@ -23,6 +25,7 @@
 #include <rclcpp/node_interfaces/node_logging_interface.hpp>
 #include <rclcpp/node_interfaces/node_services_interface.hpp>
 #include <mg400_interface/mg400_interface.hpp>
+#include <mg400_msgs/msg/robot_mode.hpp>
 
 namespace mg400_plugin_base
 {
@@ -99,6 +102,29 @@ class DashboardApiPluginBase
 class MotionApiPluginBase
   : public ApiPluginBase<mg400_interface::MotionCommander>
 {
+protected:
+  std::optional<uint64_t> getCompletionMode() const
+  {
+    uint64_t mode;
+    if (this->mg400_interface_->realtime_tcp_interface->getRobotMode(mode)) {
+      return mode;
+    }
+    return std::nullopt;
+  }
+
+  void logCompletionMode(const std::optional<uint64_t> mode) const
+  {
+    const auto logger = this->node_logging_if_->get_logger();
+    if (!mode) {
+      RCLCPP_WARN(logger, "Robot mode unavailable at completion check (no realtime feedback)");
+      return;
+    }
+
+    constexpr auto enable = mg400_msgs::msg::RobotMode::ENABLE;
+    RCLCPP_ERROR(
+      logger, "Robot mode at completion check = %" PRIu64 " (expected ENABLE=%" PRIu64
+      "), mode_in_enable=%s", *mode, enable, *mode == enable ? "true" : "false");
+  }
 };
 }  // namespace mg400_plugin_base
 #endif

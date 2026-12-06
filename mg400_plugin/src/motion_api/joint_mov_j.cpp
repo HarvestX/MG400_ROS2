@@ -14,6 +14,8 @@
 
 #include "mg400_plugin/motion_api/joint_mov_j.hpp"
 
+#include "goal_error_joint.hpp"
+
 namespace mg400_plugin
 {
 
@@ -145,22 +147,6 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     return;
   }
 
-  const auto is_goal_reached = [&](
-    const std::array<double, 4> & angles,
-    const std::array<double, 4> & goal) -> bool {
-      const double tolerance_rad = 1. / 180. * M_PI;
-      auto is_in_tolerance = [](
-        const double val, const double tolerance) -> bool {
-          return std::abs(val) < tolerance;
-        };
-
-      return is_in_tolerance(angles[0] - goal[0], tolerance_rad) &&
-             is_in_tolerance(angles[1] - goal[1], tolerance_rad) &&
-             is_in_tolerance(angles[2] - goal[2], tolerance_rad) &&
-             is_in_tolerance(angles[3] - goal[3], tolerance_rad)
-      ;
-    };
-
   const auto update_angles =
     [&](std::array<double, 4> & angles) -> void
     {
@@ -169,15 +155,22 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
 
 
   using RobotMode = mg400_msgs::msg::RobotMode;
+  using TimeoutReason = mg400_msgs::msg::TimeoutReason;
   using namespace std::chrono_literals;   // NOLINT
   // TODO(anyone): Should calculate timeout with expectation goal time
   const auto timeout = rclcpp::Duration(10s);
   const auto start = this->node_clock_if_->get_clock()->now();
   update_angles(feedback->current_angles);
 
-  while (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::RUNNING)) {
+  bool running_observed = false;
+  while (true) {
+    if (this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::RUNNING)) {
+      running_observed = true;
+      break;
+    }
+
     if (this->node_clock_if_->get_clock()->now() - start > rclcpp::Duration(300ms)) {
-      if (is_goal_reached(feedback->current_angles, goal_angles)) {
+      if (JointGoalError(feedback->current_angles, goal_angles).withinTolerance()) {
         RCLCPP_INFO(
           this->node_logging_if_->get_logger(),
           "Arm is already at the goal.");
@@ -187,6 +180,7 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
       RCLCPP_ERROR(
         this->node_logging_if_->get_logger(),
         "execution timeout: Robot mode did not become RUNNING.");
+      result->timeout_reason.reason = TimeoutReason::TIMEOUT_WAITING_FOR_RUNNING;
       try {
         const std::array<std::vector<int>,
           6> error_id = this->mg400_interface_->dashboard_commander->getErrorId();
@@ -218,9 +212,14 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     control_freq.sleep();
   }
 
-  while (!is_goal_reached(feedback->current_angles, goal_angles) ||
-    !this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::ENABLE))
-  {
+  while (true) {
+    const JointGoalError goal_error(feedback->current_angles, goal_angles);
+    const auto mode = this->getCompletionMode();
+    running_observed = running_observed || mode == RobotMode::RUNNING;
+    if (goal_error.withinTolerance() && mode == RobotMode::ENABLE) {
+      break;
+    }
+
     if (!this->mg400_interface_->ok()) {
       RCLCPP_ERROR(this->node_logging_if_->get_logger(), "MG400 Connection Error");
       try {
@@ -251,7 +250,12 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     }
 
     if (this->node_clock_if_->get_clock()->now() - start > timeout) {
-      RCLCPP_ERROR(this->node_logging_if_->get_logger(), "execution timeout");
+      if (running_observed) {
+        result->timeout_reason.reason = TimeoutReason::TIMEOUT_COMPLETION_AFTER_RUNNING;
+      }
+      goal_error.logTimeout(
+        this->node_logging_if_->get_logger(), "JointMovJ", feedback->current_angles);
+      this->logCompletionMode(mode);
       try {
         const std::array<std::vector<int>, 6> error_id =
           this->mg400_interface_->dashboard_commander->getErrorId();
