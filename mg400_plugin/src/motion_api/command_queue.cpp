@@ -122,6 +122,7 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
     };
 
   using RobotMode = mg400_msgs::msg::RobotMode;
+  using TimeoutReason = mg400_msgs::msg::TimeoutReason;
   using namespace std::chrono_literals;   // NOLINT
   constexpr size_t enable_sync_every = 40;
 
@@ -149,6 +150,7 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
           RCLCPP_ERROR(
             this->node_logging_if_->get_logger(),
             "execution timeout: Robot mode did not become RUNNING.");
+          result->timeout_reason.reason = TimeoutReason::TIMEOUT_WAITING_FOR_RUNNING;
           append_error_id_to_result();
           return false;
         }
@@ -186,6 +188,7 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
             return false;
           }
           if (this->node_clock_if_->get_clock()->now() - start > timeout) {
+            result->timeout_reason.reason = TimeoutReason::TIMEOUT_COMPLETION_AFTER_RUNNING;
             RCLCPP_ERROR(
               this->node_logging_if_->get_logger(),
               "CommandQueue execution timeout: ENABLE check failed. "

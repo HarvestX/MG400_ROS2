@@ -155,13 +155,20 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
 
 
   using RobotMode = mg400_msgs::msg::RobotMode;
+  using TimeoutReason = mg400_msgs::msg::TimeoutReason;
   using namespace std::chrono_literals;   // NOLINT
   // TODO(anyone): Should calculate timeout with expectation goal time
   const auto timeout = rclcpp::Duration(10s);
   const auto start = this->node_clock_if_->get_clock()->now();
   update_angles(feedback->current_angles);
 
-  while (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::RUNNING)) {
+  bool running_observed = false;
+  while (true) {
+    if (this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::RUNNING)) {
+      running_observed = true;
+      break;
+    }
+
     if (this->node_clock_if_->get_clock()->now() - start > rclcpp::Duration(300ms)) {
       if (JointGoalError(feedback->current_angles, goal_angles).withinTolerance()) {
         RCLCPP_INFO(
@@ -173,6 +180,7 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
       RCLCPP_ERROR(
         this->node_logging_if_->get_logger(),
         "execution timeout: Robot mode did not become RUNNING.");
+      result->timeout_reason.reason = TimeoutReason::TIMEOUT_WAITING_FOR_RUNNING;
       try {
         const std::array<std::vector<int>,
           6> error_id = this->mg400_interface_->dashboard_commander->getErrorId();
@@ -207,6 +215,7 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
   while (true) {
     const JointGoalError goal_error(feedback->current_angles, goal_angles);
     const auto mode = this->getCompletionMode();
+    running_observed = running_observed || mode == RobotMode::RUNNING;
     if (goal_error.withinTolerance() && mode == RobotMode::ENABLE) {
       break;
     }
@@ -241,6 +250,9 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     }
 
     if (this->node_clock_if_->get_clock()->now() - start > timeout) {
+      if (running_observed) {
+        result->timeout_reason.reason = TimeoutReason::TIMEOUT_COMPLETION_AFTER_RUNNING;
+      }
       goal_error.logTimeout(
         this->node_logging_if_->get_logger(), "JointMovJ", feedback->current_angles);
       this->logCompletionMode(mode);
