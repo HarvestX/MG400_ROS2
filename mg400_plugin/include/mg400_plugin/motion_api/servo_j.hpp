@@ -78,6 +78,7 @@ private:
   bool stale_warned_{false};
   uint64_t session_id_{0};
   uint64_t next_session_id_{0};
+  uint64_t released_session_id_{0};
   std::array<double, 4> target_{};
   double target_t_{0.1};
   Clock::time_point last_receive_{};

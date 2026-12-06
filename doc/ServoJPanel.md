@@ -47,13 +47,12 @@ are published directly and may cause abrupt motion. Invalid target
 combinations hold the previous command; an invalid interpolated point
 stops streaming. The driver checks joint limits in either mode.
 
-Stop immediately ceases publication and retries session release while the
-driver waits at least 300 ms after its last sent point and for fresh raw
-`ENABLE` feedback. Disable also ceases publication before requesting
+Stop ends publication and requests release of the panel’s session ID. The
+driver discards its pending setpoint even if the robot is still moving.
+Disable also ceases publication before requesting
 `DisableRobot`. Stale state or joint feedback, or a publish gap over 120 ms,
 stops the stream and triggers a stop attempt. Closing the panel makes a
-bounded best-effort release request; do not assume the session was released
-if the robot cannot satisfy the stop conditions.
+bounded best-effort release request. A successful service reply confirms release.
 
 The panel cannot confirm that MG400 accepted a ServoJ command: its publish
 rate reports ROS topic sends, and Motion TCP does not read command replies.

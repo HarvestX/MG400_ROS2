@@ -3,7 +3,7 @@
 `mg400_plugin::ServoJ` streams four-joint targets to an enabled MG400.
 It is in `mg400_node`'s default `motion_api_plugins` list. If that list
 is overridden, include `mg400_plugin::ServoJ` to expose these interfaces.
-The plugin accepts sessions only while the node is connected to the robot.
+Starting a session requires a connection to the robot.
 
 ## ROS interfaces
 
@@ -34,8 +34,8 @@ reads it when configured and uses it when a setpoint has `t: 0.0`.
    current controller joint angles, then send speed-planned points at
    approximately 30 Hz. Do not jump directly to a distant target.
 4. Stop publishing and call `servo_j_session` with `start: false` and
-   the same ID. A successful response releases the session. If it fails,
-   wait for the stated condition and retry the stop request.
+   the same ID. The driver releases that session on receipt, including while
+   the robot is moving. If the reply is lost, retry with the same ID.
 
 `joint_positions` is ordered J1, J2, J3, J4. J3 is the controller's
 absolute joint angle, **not** the relative ROS `j3_1` angle. To derive
@@ -57,10 +57,11 @@ invalid `t` are ignored. A nonzero `t` must be finite and within
   when raw feedback is `ENABLE` or `RUNNING`. Other motion plugins
   check this state before accepting commands. This is not an atomic
   lock across all motion commands or external robot controls.
-- A stop request ceases accepting setpoints immediately. It succeeds
-  only at least 300 ms after the last sent point, with a connected
-  robot and fresh raw `ENABLE` feedback. Retry after a failed stop;
-  publishing more setpoints will not resume a stopping session.
+- A matching stop request closes the stream and discards its pending setpoint.
+  A setpoint already sent can still execute on the controller. Retrying the
+  most recently released ID returns success without affecting a later session.
+  The next session can start once feedback received after the last send reports
+  `ENABLE`. A session that sent no points can reuse current fresh idle feedback.
 - Disconnection, stale feedback, or a robot mode other than `ENABLE`
   or `RUNNING` invalidates the session. After recovery, start a new
   session and use its new ID.

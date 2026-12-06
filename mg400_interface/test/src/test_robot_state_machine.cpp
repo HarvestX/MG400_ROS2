@@ -55,6 +55,50 @@ TEST(TestRobotStateMachine, MapsRobotModes)
   EXPECT_EQ(RobotStateMachine::fromRobotMode(999), State::NOT_READY);
 }
 
+TEST(TestRobotStateMachine, ClosingWhileRunningReleasesSessionAndPreservesRobotMode)
+{
+  using namespace std::chrono_literals;
+  using RobotMode = mg400_msgs::msg::RobotMode;
+  const auto sent = std::chrono::steady_clock::now();
+  const auto stamp = std::chrono::system_clock::now();
+  RobotStateMachine state;
+  state.update(RobotMode::ENABLE, sent - 1ms, stamp, {});
+  ASSERT_TRUE(state.tryBeginServoSession());
+  state.update(RobotMode::RUNNING, sent + 1ms, stamp + 1ms, {});
+
+  state.endServoSession(sent);
+  EXPECT_FALSE(state.isServoSessionActive());
+  EXPECT_EQ(state.getState(), RobotStateMachine::State::RUNNING);
+  EXPECT_FALSE(state.tryBeginServoSession());
+
+  const std::array<double, 4> angles{0.1, 0.2, 0.3, 0.4};
+  state.update(RobotMode::ENABLE, sent + 2ms, stamp + 2ms, angles);
+  const auto frame = state.getSnapshot();
+  EXPECT_EQ(frame.joint_positions, angles);
+  EXPECT_EQ(frame.joint_stamp, stamp + 2ms);
+  EXPECT_TRUE(state.tryBeginServoSession());
+}
+
+TEST(TestRobotStateMachine, ClosingBeforeFeedbackReleasesSessionWithoutReusingOldIdle)
+{
+  using namespace std::chrono_literals;
+  using RobotMode = mg400_msgs::msg::RobotMode;
+  const auto sent = std::chrono::steady_clock::now();
+  const auto stamp = std::chrono::system_clock::now();
+  RobotStateMachine state;
+  state.update(RobotMode::ENABLE, sent - 1ms, stamp, {});
+  ASSERT_TRUE(state.tryBeginServoSession());
+  state.endServoSession(sent);
+  EXPECT_FALSE(state.isServoSessionActive());
+  EXPECT_FALSE(state.tryBeginServoSession());
+  state.update(RobotMode::ENABLE, sent, stamp, {});
+  EXPECT_FALSE(state.tryBeginServoSession());
+  state.update(RobotMode::ENABLE, sent + 1ms, stamp + 1ms, {});
+  EXPECT_TRUE(state.tryBeginServoSession());
+  state.endServoSession();  // This session sent no commands.
+  EXPECT_TRUE(state.tryBeginServoSession());
+}
+
 TEST(TestRobotStateMachine, StateValuesMatchRosMessage)
 {
   using Message = mg400_msgs::msg::RobotState;

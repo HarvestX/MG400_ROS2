@@ -116,9 +116,10 @@ bool RealtimeFeedbackTcpInterface::tryBeginServoSession()
   return this->robot_state_machine_->tryBeginServoSession();
 }
 
-void RealtimeFeedbackTcpInterface::endServoSession()
+void RealtimeFeedbackTcpInterface::endServoSession(
+  std::chrono::steady_clock::time_point last_send)
 {
-  this->robot_state_machine_->endServoSession();
+  this->robot_state_machine_->endServoSession(last_send);
 }
 
 void RealtimeFeedbackTcpInterface::disConnect()
@@ -154,6 +155,8 @@ void RealtimeFeedbackTcpInterface::recvData()
         continue;
       }
 
+      const auto received_at = std::chrono::steady_clock::now();
+      const auto joint_stamp = std::chrono::system_clock::now();
       if (recvd_data->len != sizeof(RealTimeData)) {
         // Error: Invalid size
         std::lock_guard<std::mutex> lock_rt_data(this->mutex_rt_data_);
@@ -171,7 +174,8 @@ void RealtimeFeedbackTcpInterface::recvData()
       for (uint64_t i = 0; i < this->current_joints_.size(); ++i) {
         this->current_joints_[i] = this->rt_data_->q_actual[i] * TO_RADIAN;
       }
-      this->robot_state_machine_->update(this->rt_data_->robot_mode);
+      this->robot_state_machine_->update(
+        this->rt_data_->robot_mode, received_at, joint_stamp, this->current_joints_);
     } catch (const TcpSocketException & err) {
       this->tcp_socket_->disConnect();
       this->robot_state_machine_->reset();

@@ -261,13 +261,16 @@ void MG400Node::onJointStateTimer()
     return;
   }
 
-  static std::array<double, 4> joint_states;
-  this->interface_->realtime_tcp_interface->getCurrentJointStates(joint_states);
-
-  this->joint_state_pub_->publish(
-    mg400_interface::JointHandler::getJointState(
-      joint_states,
-      this->interface_->realtime_tcp_interface->frame_id_prefix));
+  const auto frame = this->interface_->robot_state_machine->getSnapshot();
+  if (!frame.feedback_fresh) {
+    return;
+  }
+  auto msg = mg400_interface::JointHandler::getJointState(
+    frame.joint_positions, this->interface_->realtime_tcp_interface->frame_id_prefix);
+  const auto stamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+    frame.joint_stamp.time_since_epoch());
+  msg->header.stamp = rclcpp::Time(stamp.count(), RCL_SYSTEM_TIME);
+  this->joint_state_pub_->publish(std::move(msg));
 }
 
 void MG400Node::onRobotModeTimer()

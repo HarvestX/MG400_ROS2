@@ -80,10 +80,17 @@ bool RobotStateMachine::tryBeginServoSession()
   return true;
 }
 
-void RobotStateMachine::endServoSession()
+void RobotStateMachine::endServoSession(std::chrono::steady_clock::time_point last_send)
 {
   std::lock_guard<std::mutex> lock(this->mutex_);
   this->servo_session_active_ = false;
+  if (last_send > last_servo_send_) {
+    last_servo_send_ = last_send;
+  }
+  // Feedback from before the last command cannot authorize the next motion.
+  if (snapshot_.received_at <= last_servo_send_) {
+    snapshot_ = Snapshot{};
+  }
   this->snapshot_.state = this->snapshot_.feedback_fresh ?
     fromRobotMode(this->snapshot_.raw_robot_mode) : State::UNKNOWN;
 }
@@ -94,12 +101,20 @@ bool RobotStateMachine::isServoSessionActive() const
   return this->servo_session_active_;
 }
 
-void RobotStateMachine::update(const uint64_t robot_mode)
+void RobotStateMachine::update(
+  const uint64_t robot_mode, std::chrono::steady_clock::time_point received_at,
+  std::chrono::system_clock::time_point joint_stamp, const std::array<double, 4> & positions)
 {
   std::lock_guard<std::mutex> lock(this->mutex_);
+  if (received_at <= last_servo_send_) {
+    return;
+  }
   this->snapshot_.state = fromRobotMode(robot_mode);
   this->snapshot_.raw_robot_mode = robot_mode;
   this->snapshot_.feedback_fresh = true;
+  this->snapshot_.received_at = received_at;
+  this->snapshot_.joint_stamp = joint_stamp;
+  this->snapshot_.joint_positions = positions;
   if (this->servo_session_active_) {
     if (this->snapshot_.state == State::ENABLED || this->snapshot_.state == State::RUNNING) {
       this->snapshot_.state = State::SERVO;
@@ -112,9 +127,7 @@ void RobotStateMachine::update(const uint64_t robot_mode)
 void RobotStateMachine::reset()
 {
   std::lock_guard<std::mutex> lock(this->mutex_);
-  this->snapshot_.state = State::UNKNOWN;
-  this->snapshot_.raw_robot_mode = 0;
-  this->snapshot_.feedback_fresh = false;
+  this->snapshot_ = Snapshot{};
   this->servo_session_active_ = false;
 }
 

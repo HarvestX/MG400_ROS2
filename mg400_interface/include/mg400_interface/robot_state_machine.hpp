@@ -15,6 +15,8 @@
 #ifndef MG400_INTERFACE__ROBOT_STATE_MACHINE_HPP_
 #define MG400_INTERFACE__ROBOT_STATE_MACHINE_HPP_
 
+#include <array>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -49,6 +51,9 @@ public:
     State state{State::UNKNOWN};
     uint64_t raw_robot_mode{0};
     bool feedback_fresh{false};
+    std::chrono::steady_clock::time_point received_at{};
+    std::chrono::system_clock::time_point joint_stamp{};
+    std::array<double, 4> joint_positions{};  // Controller J1-J4, radians.
   };
 
   // Construct the state machine in UNKNOWN state.
@@ -68,17 +73,22 @@ public:
 
   // A local ServoJ session overlays feedback-derived ENABLE/RUNNING states.
   bool tryBeginServoSession();
-  void endServoSession();
+  void endServoSession(std::chrono::steady_clock::time_point last_send = {});
   bool isServoSessionActive() const;
+
+  // Record one complete realtime frame. Consumers of the interface receive a const view.
+  void update(
+    uint64_t robot_mode, std::chrono::steady_clock::time_point received_at,
+    std::chrono::system_clock::time_point joint_stamp, const std::array<double, 4> & positions);
 
 private:
   friend class RealtimeFeedbackTcpInterface;
 
-  void update(uint64_t robot_mode);
   void reset();
 
   mutable std::mutex mutex_;
   Snapshot snapshot_;
+  std::chrono::steady_clock::time_point last_servo_send_{};
   bool servo_session_active_{false};
 };
 

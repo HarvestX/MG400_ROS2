@@ -18,7 +18,6 @@
 #include <stdexcept>
 #include <vector>
 
-#include <mg400_msgs/msg/robot_mode.hpp>
 #include <rclcpp/create_service.hpp>
 #include <rclcpp/create_subscription.hpp>
 #include <rclcpp/create_timer.hpp>
@@ -96,15 +95,16 @@ void ServoJ::deactivate()
 
 void ServoJ::clearSessionLocked()
 {
+  if (session_id_ != 0) {
+    released_session_id_ = session_id_;
+    mg400_interface_->realtime_tcp_interface->endServoSession(last_send_);
+  }
   session_id_ = 0;
   stopping_ = false;
   have_new_target_ = false;
   stale_warned_ = false;
   last_receive_ = Clock::time_point{};
   last_send_ = Clock::time_point{};
-  if (mg400_interface_) {
-    mg400_interface_->endServoSession();
-  }
 }
 
 void ServoJ::onSession(
@@ -112,10 +112,10 @@ void ServoJ::onSession(
 {
   std::lock_guard<std::mutex> lock(mutex_);
   res->success = false;
-  res->session_id = session_id_;
   if (session_id_ != 0 && !mg400_interface_->robot_state_machine->isServoSessionActive()) {
     clearSessionLocked();
   }
+  res->session_id = session_id_;
 
   if (req->start) {
     if (req->session_id != 0 || !available_ || !mg400_interface_->ok() || session_id_ != 0 ||
@@ -128,10 +128,6 @@ void ServoJ::onSession(
     if (session_id_ == 0) {
       session_id_ = ++next_session_id_;
     }
-    stopping_ = false;
-    have_new_target_ = false;
-    last_receive_ = Clock::time_point{};
-    last_send_ = Clock::time_point{};
     res->success = true;
     res->session_id = session_id_;
     res->message = "ServoJ session started";
@@ -139,23 +135,14 @@ void ServoJ::onSession(
     return;
   }
 
+  if (req->session_id != 0 && req->session_id == released_session_id_) {
+    res->success = true;
+    res->session_id = 0;
+    res->message = "ServoJ session already stopped";
+    return;
+  }
   if (req->session_id == 0 || req->session_id != session_id_) {
     res->message = "ServoJ session ID does not match";
-    return;
-  }
-  // Stop accepting setpoints first; do not allow another motion while a final
-  // ServoJ point may still be executing in the controller.
-  stopping_ = true;
-  have_new_target_ = false;
-  if (last_send_ != Clock::time_point{} && Clock::now() - last_send_ < 300ms) {
-    res->message = "Wait at least 300 ms after the last ServoJ point and retry stop";
-    return;
-  }
-  const auto snapshot = mg400_interface_->robot_state_machine->getSnapshot();
-  if (!mg400_interface_->ok() || !snapshot.feedback_fresh ||
-    snapshot.raw_robot_mode != mg400_msgs::msg::RobotMode::ENABLE)
-  {
-    res->message = "Wait for fresh ENABLE feedback and retry stop";
     return;
   }
   clearSessionLocked();
@@ -238,6 +225,7 @@ void ServoJ::onSendTimer()
     last_send_ = Clock::now();
     have_new_target_ = false;
   } catch (const std::exception & e) {
+    last_send_ = Clock::now();  // The controller may have received part of the command.
     stopping_ = true;
     have_new_target_ = false;
     RCLCPP_ERROR(
