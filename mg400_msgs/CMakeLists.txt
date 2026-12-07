@@ -27,7 +27,6 @@ set(msg_files
   msg/MovLIO.msg
   msg/MoveJog.msg
   msg/RobotMode.msg
-  msg/TimeoutReason.msg
   msg/Tool.msg
   msg/ToolDIIndex.msg
   msg/ToolDOIndex.msg

@@ -657,10 +657,12 @@ TEST_F(ControllerPanelTest, RecoversAfterRejectionAndDisplaysErrors)
   result->result = false;
   result->error_id.controller.ids = {18};
   result->error_id.servo[2].ids = {42};
+  result->error_id.ros_node.ids = {mg400_msgs::msg::ErrorID::TIMEOUT_WAITING_FOR_RUNNING};
   handle_->abort(result);
   ASSERT_TRUE(waitFor([this]() {return status_->text().contains("aborted");}));
   EXPECT_TRUE(status_->text().contains("controller: 18"));
   EXPECT_TRUE(status_->text().contains("servo 3: 42"));
+  EXPECT_TRUE(status_->text().contains("ros_node: 1"));
   EXPECT_TRUE(send_->isEnabled());
 }
 
