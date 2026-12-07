@@ -390,6 +390,9 @@ void CommandQueueClient::handleCancelResult(
 
 void CommandQueueClient::showErrorID(mg400_msgs::msg::ErrorID error_id)
 {
+  for (const auto id : error_id.ros_node.ids) {
+    RCLCPP_INFO(this->get_logger(), "ROS node error ID: %d", id);
+  }
   if (error_id.controller.ids.size() > 0) {
     RCLCPP_INFO(this->get_logger(), "Controller Error IDs:");
     for (auto id : error_id.controller.ids) {

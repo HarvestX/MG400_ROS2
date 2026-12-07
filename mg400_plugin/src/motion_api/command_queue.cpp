@@ -122,6 +122,7 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
     };
 
   using RobotMode = mg400_msgs::msg::RobotMode;
+  using ErrorID = mg400_msgs::msg::ErrorID;
   using namespace std::chrono_literals;   // NOLINT
   constexpr size_t enable_sync_every = 40;
 
@@ -149,6 +150,7 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
           RCLCPP_ERROR(
             this->node_logging_if_->get_logger(),
             "execution timeout: Robot mode did not become RUNNING.");
+          result->error_id.ros_node.ids.push_back(ErrorID::TIMEOUT_WAITING_FOR_RUNNING);
           append_error_id_to_result();
           return false;
         }
@@ -169,7 +171,8 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
       const auto enable_duration_threshold = rclcpp::Duration::from_seconds(0.3);
 
       while (!enable_mode_confirmed) {
-        if (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::ENABLE)) {
+        const auto mode = this->getCompletionMode();
+        if (mode != RobotMode::ENABLE) {
           enable_start_time = rclcpp::Time();
 
           if (!this->mg400_interface_->ok()) {
@@ -185,7 +188,13 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
             return false;
           }
           if (this->node_clock_if_->get_clock()->now() - start > timeout) {
-            RCLCPP_ERROR(this->node_logging_if_->get_logger(), "execution timeout");
+            result->error_id.ros_node.ids.push_back(ErrorID::TIMEOUT_COMPLETION_AFTER_RUNNING);
+            RCLCPP_ERROR(
+              this->node_logging_if_->get_logger(),
+              "CommandQueue execution timeout: ENABLE check failed. "
+              "Completion requires continuous ENABLE for %g s",
+              enable_duration_threshold.seconds());
+            this->logCompletionMode(mode);
             append_error_id_to_result();
             return false;
           }

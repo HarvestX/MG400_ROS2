@@ -613,6 +613,9 @@ void Mg400ControllerPanel::onResult(
         errors << QString("servo %1: %2").arg(i + 1).arg(id);
       }
     }
+    for (const auto id : error_ids->ros_node.ids) {
+      errors << QString("ros_node: %1").arg(id);
+    }
     if (!errors.empty()) {
       status += " " + errors.join(", ");
     }

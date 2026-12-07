@@ -14,6 +14,8 @@
 
 #include "mg400_plugin/motion_api/mov_j.hpp"
 
+#include "goal_error_pose.hpp"
+
 namespace mg400_plugin
 {
 
@@ -170,24 +172,6 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     return;
   }
 
-  const auto is_goal_reached = [&](
-    const geometry_msgs::msg::Pose & pose,
-    const geometry_msgs::msg::Pose & goal) -> bool {
-      const double tolerance_m = 5e-3;  // 5 mm
-      const double tolerance_rad = 1.74e-2;  // pi/2 *10e-2
-      auto is_in_tolerance = [](
-        const double val, const double tolerance) -> bool {
-          return std::abs(val) < tolerance;
-        };
-
-      return is_in_tolerance(pose.position.x - goal.position.x, tolerance_m) &&
-             is_in_tolerance(pose.position.y - goal.position.y, tolerance_m) &&
-             is_in_tolerance(pose.position.z - goal.position.z, tolerance_m) &&
-             is_in_tolerance(
-        tf2::getYaw(pose.orientation) - tf2::getYaw(goal.orientation),
-        tolerance_rad);
-    };
-
   const auto update_pose =
     [&](geometry_msgs::msg::PoseStamped & msg) -> void
     {
@@ -199,15 +183,22 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
 
 
   using RobotMode = mg400_msgs::msg::RobotMode;
+  using ErrorID = mg400_msgs::msg::ErrorID;
   using namespace std::chrono_literals;   // NOLINT
   // TODO(anyone): Should calculate timeout with expectation goal time
   const auto timeout = rclcpp::Duration(10s);
   const auto start = this->node_clock_if_->get_clock()->now();
   update_pose(feedback->current_pose);
 
-  while (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::RUNNING)) {
+  bool running_observed = false;
+  while (true) {
+    if (this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::RUNNING)) {
+      running_observed = true;
+      break;
+    }
+
     if (this->node_clock_if_->get_clock()->now() - start > rclcpp::Duration(300ms)) {
-      if (is_goal_reached(feedback->current_pose.pose, this->tf_goal_.pose)) {
+      if (PoseGoalError(feedback->current_pose.pose, this->tf_goal_.pose).withinTolerance()) {
         RCLCPP_INFO(
           this->node_logging_if_->get_logger(),
           "Arm is already at the goal.");
@@ -217,6 +208,7 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
       RCLCPP_ERROR(
         this->node_logging_if_->get_logger(),
         "execution timeout: Robot mode did not become RUNNING.");
+      result->error_id.ros_node.ids.push_back(ErrorID::TIMEOUT_WAITING_FOR_RUNNING);
       try {
         const std::array<std::vector<int>,
           6> error_id = this->mg400_interface_->dashboard_commander->getErrorId();
@@ -248,9 +240,14 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     control_freq.sleep();
   }
 
-  while (!is_goal_reached(feedback->current_pose.pose, this->tf_goal_.pose) ||
-    !this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::ENABLE))
-  {
+  while (true) {
+    const PoseGoalError goal_error(feedback->current_pose.pose, this->tf_goal_.pose);
+    const auto mode = this->getCompletionMode();
+    running_observed = running_observed || mode == RobotMode::RUNNING;
+    if (goal_error.withinTolerance() && mode == RobotMode::ENABLE) {
+      break;
+    }
+
     if (!this->mg400_interface_->ok()) {
       RCLCPP_ERROR(this->node_logging_if_->get_logger(), "MG400 Connection Error");
       try {
@@ -281,7 +278,11 @@ void MovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     }
 
     if (this->node_clock_if_->get_clock()->now() - start > timeout) {
-      RCLCPP_ERROR(this->node_logging_if_->get_logger(), "execution timeout");
+      if (running_observed) {
+        result->error_id.ros_node.ids.push_back(ErrorID::TIMEOUT_COMPLETION_AFTER_RUNNING);
+      }
+      goal_error.logTimeout(this->node_logging_if_->get_logger(), "MovJ", feedback->current_pose);
+      this->logCompletionMode(mode);
       try {
         const std::array<std::vector<int>, 6> error_id =
           this->mg400_interface_->dashboard_commander->getErrorId();
