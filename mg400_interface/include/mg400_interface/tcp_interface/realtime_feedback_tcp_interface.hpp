@@ -22,6 +22,7 @@
 #include <geometry_msgs/msg/pose.hpp>
 #include <rclcpp/rclcpp.hpp>
 
+#include "mg400_interface/external_force_estimator.hpp"
 #include "mg400_interface/joint_handler.hpp"
 #include "mg400_interface/robot_state_machine.hpp"
 #include "mg400_interface/tcp_interface/realtime_data.hpp"
@@ -65,6 +66,7 @@ public:
 
   void getCurrentJointStates(std::array<double, 4> &);
   void getCurrentEndPose(Pose &);
+  bool getExternalForce(std::array<double, 6> &);
   bool getRealtimeData(RealTimeData &);
   bool tryBeginServoSession();
   void endServoSession(std::chrono::steady_clock::time_point last_send = {});
@@ -73,8 +75,18 @@ public:
   RobotStateMachine::ConstSharedPtr getRobotStateMachine() const noexcept;
   void disConnect();
 
+  void setExternalForceEstimator(
+    ExternalForceEstimator::SharedPtr estimator,
+    bool use_estimated = true);
+
 private:
   void recvData();
+
+  ExternalForceEstimator::SharedPtr estimator_;
+  std::array<double, 6> external_force_{};
+  bool has_external_force_{false};
+  bool use_estimated_external_force_{false};
+
 };
 }  // namespace mg400_interface
 #endif

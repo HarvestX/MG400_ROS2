@@ -26,7 +26,7 @@ ErrorMsgGenerator::ErrorMsgGenerator(const std::string & target_filename)
     RCLCPP_ERROR(this->logger_, "Json file name not given");
   }
 
-  RCLCPP_INFO(this->logger_, "Target file: %s", this->filename_.c_str());
+  RCLCPP_DEBUG(this->logger_, "Target file: %s", this->filename_.c_str());
 }
 
 std::string ErrorMsgGenerator::get(const int id)
