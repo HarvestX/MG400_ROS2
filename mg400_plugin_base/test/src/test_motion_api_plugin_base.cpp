@@ -23,51 +23,32 @@
 namespace mg400_plugin_base
 {
 
-TEST(TestMotionApiPluginBase, StandardCommandRequiresFreshEnabledState)
+using RobotMode = mg400_msgs::msg::RobotMode;
+using Policy = MotionApiPluginBase::CommandPolicy;
+
+TEST(TestMotionApiPluginBase, StandardCommandRequiresEnable)
 {
-  using State = mg400_interface::RobotStateMachine::State;
-  using Snapshot = mg400_interface::RobotStateMachine::Snapshot;
-
-  Snapshot snapshot{State::ENABLED, mg400_msgs::msg::RobotMode::ENABLE, true};
-  EXPECT_TRUE(MotionApiPluginBase::isMotionStateReady(snapshot));
-
-  snapshot.feedback_fresh = false;
-  EXPECT_FALSE(MotionApiPluginBase::isMotionStateReady(snapshot));
-
-  snapshot.feedback_fresh = true;
-  const std::array disallowed_states = {
-    State::UNKNOWN,
-    State::NOT_READY,
-    State::MANUAL,
-    State::DISABLED,
-    State::RUNNING,
-    State::PAUSED_OR_JOG,
-    State::ERROR,
-  };
-  for (const auto state : disallowed_states) {
-    snapshot.state = state;
-    EXPECT_FALSE(MotionApiPluginBase::isMotionStateReady(snapshot));
-  }
+  EXPECT_TRUE(MotionApiPluginBase::isMotionModeReady(RobotMode::ENABLE));
+  EXPECT_FALSE(MotionApiPluginBase::isMotionModeReady(RobotMode::JOG));
 }
 
-TEST(TestMotionApiPluginBase, JogStopAllowsEnabledOrJogState)
+TEST(TestMotionApiPluginBase, JogStopAllowsEnableOrJog)
 {
-  using Policy = MotionApiPluginBase::CommandPolicy;
-  using State = mg400_interface::RobotStateMachine::State;
-  using Snapshot = mg400_interface::RobotStateMachine::Snapshot;
+  EXPECT_TRUE(MotionApiPluginBase::isMotionModeReady(RobotMode::ENABLE, Policy::JOG_STOP));
+  EXPECT_TRUE(MotionApiPluginBase::isMotionModeReady(RobotMode::JOG, Policy::JOG_STOP));
+}
 
-  Snapshot snapshot{State::ENABLED, mg400_msgs::msg::RobotMode::ENABLE, true};
-  EXPECT_TRUE(MotionApiPluginBase::isMotionStateReady(snapshot, Policy::JOG_STOP));
-
-  snapshot = {State::PAUSED_OR_JOG, mg400_msgs::msg::RobotMode::JOG, true};
-  EXPECT_TRUE(MotionApiPluginBase::isMotionStateReady(snapshot, Policy::JOG_STOP));
-
-  snapshot.raw_robot_mode = mg400_msgs::msg::RobotMode::PAUSE;
-  EXPECT_FALSE(MotionApiPluginBase::isMotionStateReady(snapshot, Policy::JOG_STOP));
-
-  snapshot.raw_robot_mode = mg400_msgs::msg::RobotMode::JOG;
-  snapshot.feedback_fresh = false;
-  EXPECT_FALSE(MotionApiPluginBase::isMotionStateReady(snapshot, Policy::JOG_STOP));
+TEST(TestMotionApiPluginBase, OtherModesRejectAllMotionRequests)
+{
+  const std::array modes = {
+    RobotMode::INIT, RobotMode::BRAKE_OPEN, RobotMode::DISABLED, RobotMode::BACKDRIVE,
+    RobotMode::RUNNING, RobotMode::RECORDING, RobotMode::ERROR, RobotMode::PAUSE,
+    RobotMode::INVALID, uint64_t{0},
+  };
+  for (const auto mode : modes) {
+    EXPECT_FALSE(MotionApiPluginBase::isMotionModeReady(mode)) << mode;
+    EXPECT_FALSE(MotionApiPluginBase::isMotionModeReady(mode, Policy::JOG_STOP)) << mode;
+  }
 }
 
 }  // namespace mg400_plugin_base

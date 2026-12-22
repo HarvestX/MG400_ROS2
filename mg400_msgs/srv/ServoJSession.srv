@@ -1,8 +1,0 @@
-# start=true acquires a new session (session_id must be zero).
-# start=false closes the matching stream immediately and discards unsent setpoints.
-bool start
-uint64 session_id
----
-bool success
-uint64 session_id
-string message

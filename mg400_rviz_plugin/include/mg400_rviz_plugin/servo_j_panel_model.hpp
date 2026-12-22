@@ -39,8 +39,8 @@ bool extractServoJoints(
 
 /** Generate bounded intermediate ServoJ targets for manual slider control.
  *
- * State is reset to measured feedback at session start, so the first output
- * cannot jump to a stale or quantized slider value.
+ * Call reset() with the measured angles before generating targets to avoid
+ * starting from a stale or quantized slider value.
  */
 class ServoJRateLimiter
 {

@@ -8,14 +8,6 @@
     </description>
   </class>
   <class
-      name="mg400_rviz_plugin/ServoJController"
-      type="mg400_rviz_plugin::ServoJPanel"
-      base_class_type="rviz_common::Panel">
-    <description>
-      ServoJ streaming test panel for the MG400
-    </description>
-  </class>
-  <class
       name="mg400_rviz_plugin/Identify"
       type="mg400_rviz_plugin::IdentifyPanel"
       base_class_type="rviz_common::Panel">

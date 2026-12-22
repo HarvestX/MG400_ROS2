@@ -13,7 +13,6 @@ set(CMAKE_AUTOMOC ON)
 
 set(include_files
   include/mg400_rviz_plugin/panel_mg400_controller.hpp
-  include/mg400_rviz_plugin/panel_servo_j.hpp
   include/mg400_rviz_plugin/param_identify.hpp)
 
 qt5_wrap_cpp(include_wrapped ${include_files})
