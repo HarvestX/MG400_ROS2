@@ -14,10 +14,10 @@ Dobot MG400 ROS2 Repository.
 
 ## Requirements
 
-- ROS 2
-  - Ubuntu22 : [Humble Hawksbill](https://docs.ros.org/en/humble/Installation.html)
+- ROS2
+  - Ubuntu 22.04 : [Humble Hawksbill](https://docs.ros.org/en/humble/Installation.html)
 - MG400
-  - [Firmware version 1.5.6.0](https://forum.dobot.cc/t/the-mg400-and-m1-pro-1-5-6-0-controller-versions-are-released/5923/2)
+  - Firmware version >= 1.7
 
 ## Install
 
