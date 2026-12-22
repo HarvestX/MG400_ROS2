@@ -57,3 +57,27 @@ The diagram shows how the control mode changes when a session starts or ends.
 
 During a ServoJ session, `ControlMode` stays in `SERVO_J` even as
 `RobotMode` changes between `ENABLE` and `RUNNING`.
+
+### Sessions
+
+Each driver manages at most one active session. A client can start a
+session while the driver is connected and receiving realtime feedback,
+regardless of `RobotMode`. The driver rejects requests to start a second
+session or to reserve `DEFAULT`, which means no session is active.
+
+When a session starts, the driver keeps the active `Session` and returns
+a copy to the client. Two fields identify the session.
+
+| Field  | Type                                | Meaning                                     |
+| ------ | ----------------------------------- | ------------------------------------------- |
+| `id`   | `unique_identifier_msgs::msg::UUID` | A new UUIDv4 issued for each session.       |
+| `mode` | `ControlMode`                       | The control mode reserved for this session. |
+
+Both the session ID and the control mode must match the active session
+when a client checks its status or requests to end it. A client holding
+an old session cannot end a later session in the same control mode.
+
+The driver returns to `DEFAULT` when the client ends the session or the
+driver deactivates. If the connection drops, the driver deactivates and
+invalidates the session. After reconnecting, the client must start a
+new session to reserve control again.
