@@ -17,7 +17,6 @@
 
 #include <array>
 #include <cstddef>
-#include <memory>
 #include <utility>
 
 #include <eigen3/Eigen/Dense>
