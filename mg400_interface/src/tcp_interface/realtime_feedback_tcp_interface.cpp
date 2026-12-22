@@ -14,6 +14,7 @@
 
 
 #include "mg400_interface/tcp_interface/realtime_feedback_tcp_interface.hpp"
+#include "mg400_interface/command_utils.hpp"
 
 namespace mg400_interface
 {
