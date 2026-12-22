@@ -4,7 +4,9 @@
 
 Dobot MG400 ROS2 Repository.
 
-![Image](./media/display.png)
+<p align="center">
+  <img src="./media/display.png" width="70%">
+</p>
 
 ## Repository Status
 
@@ -18,6 +20,12 @@ Dobot MG400 ROS2 Repository.
   - Ubuntu 22.04 : [Humble Hawksbill](https://docs.ros.org/en/humble/Installation.html)
 - MG400
   - Firmware version >= 1.7
+
+## Documents
+
+| Document                                                        | Description                                                           |
+| --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Robot Mode and Control Mode](./doc/robot_and_control_modes.md) | How MG400 robot modes and ROS2 control modes change during operation. |
 
 ## Install
 

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" width="700" height="280" role="img" aria-label="The driver starts in DEFAULT. Accepting a ServoJ session switches to SERVO_J. Stopping or invalidating the session returns to DEFAULT." font-family="Arial, Liberation Sans, sans-serif" font-size="18" text-anchor="middle" fill="#1b354b">
+  <defs>
+    <marker id="mg400-control-arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#355573"/>
+    </marker>
+  </defs>
+  <rect width="700" height="280" rx="14" fill="#fff"/>
+  <rect x="5" y="5" width="690" height="270" rx="16" fill="#f4f8fb" stroke="#b7cad9" stroke-width="1.8"/>
+  <circle cx="350" cy="32" r="8" fill="#355573"/>
+  <g stroke="#355573" stroke-width="2.4" fill="none" marker-end="url(#mg400-control-arrow)">
+    <path d="M350 40 V74"/>
+    <path d="M329 136 V192"/>
+    <path d="M371 194 V138"/>
+  </g>
+  <g fill="#355573">
+    <text x="315" y="171" text-anchor="end">Session accepted</text>
+    <text x="385" y="171" text-anchor="start">Stop or invalidation</text>
+  </g>
+  <g stroke-width="1.8" stroke="#7892a9" fill="#fff">
+    <rect x="260" y="76" width="180" height="60" rx="12"/>
+    <rect x="260" y="194" width="180" height="60" rx="12" fill="#07675f" stroke="#066159"/>
+  </g>
+  <g font-size="23" font-family="monospace" font-weight="bold">
+    <text x="350" y="114">DEFAULT</text>
+    <text x="350" y="232" fill="white">SERVO_J</text>
+  </g>
+</svg>
