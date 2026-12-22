@@ -7,6 +7,7 @@ endif()
 
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
+find_package(Boost REQUIRED)
 
 # ===================================================================
 set(TARGET ${PROJECT_NAME})
@@ -16,6 +17,7 @@ ament_auto_add_library(
       ./src/commander/dashboard_commander.cpp
       ./src/commander/motion_commander.cpp
       ./src/commander/response_parser.cpp
+      ./src/control_mode_manager.cpp
       ./src/error_msg_generator.cpp
       ./src/external_force_estimator.cpp
       ./src/joint_handler.cpp
@@ -24,6 +26,8 @@ ament_auto_add_library(
       ./src/tcp_interface/motion_tcp_interface.cpp
       ./src/tcp_interface/realtime_feedback_tcp_interface.cpp
       ./src/tcp_interface/tcp_socket_handler.cpp)
+target_compile_features(${TARGET} PUBLIC cxx_std_17)
+target_include_directories(${TARGET} SYSTEM PRIVATE ${Boost_INCLUDE_DIRS})
 set_property(TARGET ${TARGET} PROPERTY POSITION_INDEPENDENT_CODE ON)
 # ===================================================================
 
@@ -51,6 +55,7 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gmock REQUIRED)
 
   set(TEST_TARGETS
+    test_control_mode_manager
     test_error_msg_generator
     test_joint_handler)
   foreach(TARGET ${TEST_TARGETS})
