@@ -26,31 +26,31 @@ namespace
 TEST(ControlModeManager, StartsInDefaultAndRejectsUnsupportedModes)
 {
   ControlModeManager control;
-  EXPECT_EQ(control.get_mode(), ControlMode::DEFAULT);
-  EXPECT_FALSE(control.try_start_session(ControlMode::DEFAULT));
-  EXPECT_FALSE(control.try_start_session(static_cast<ControlMode>(255)));
-  EXPECT_EQ(control.get_mode(), ControlMode::DEFAULT);
+  EXPECT_EQ(control.getControlMode(), ControlMode::DEFAULT);
+  EXPECT_FALSE(control.tryStartSession(ControlMode::DEFAULT));
+  EXPECT_FALSE(control.tryStartSession(static_cast<ControlMode>(255)));
+  EXPECT_EQ(control.getControlMode(), ControlMode::DEFAULT);
 }
 
 TEST(ControlModeManager, SuccessfulStartReturnsTheActiveSession)
 {
   ControlModeManager control;
-  const auto session = control.try_start_session(ControlMode::SERVO_J);
+  const auto session = control.tryStartSession(ControlMode::SERVO_J);
   ASSERT_TRUE(session);
   EXPECT_EQ(session->mode, ControlMode::SERVO_J);
-  EXPECT_EQ(control.get_mode(), session->mode);
-  EXPECT_TRUE(control.is_session_active(*session));
-  EXPECT_FALSE(control.try_start_session(ControlMode::SERVO_J));
-  EXPECT_TRUE(control.stop_session(*session));
-  EXPECT_FALSE(control.stop_session(*session));
-  EXPECT_FALSE(control.is_session_active(*session));
-  EXPECT_EQ(control.get_mode(), ControlMode::DEFAULT);
+  EXPECT_EQ(control.getControlMode(), session->mode);
+  EXPECT_TRUE(control.isSessionActive(*session));
+  EXPECT_FALSE(control.tryStartSession(ControlMode::SERVO_J));
+  EXPECT_TRUE(control.stopSession(*session));
+  EXPECT_FALSE(control.stopSession(*session));
+  EXPECT_FALSE(control.isSessionActive(*session));
+  EXPECT_EQ(control.getControlMode(), ControlMode::DEFAULT);
 }
 
 TEST(ControlModeManager, IssuesVersion4SessionIds)
 {
   ControlModeManager control;
-  const auto session = control.try_start_session(ControlMode::SERVO_J);
+  const auto session = control.tryStartSession(ControlMode::SERVO_J);
   ASSERT_TRUE(session);
   const auto & uuid = session->id.uuid;
   EXPECT_EQ(uuid[6] & 0xf0, 0x40);  // Version 4
@@ -60,47 +60,47 @@ TEST(ControlModeManager, IssuesVersion4SessionIds)
 TEST(ControlModeManager, CallerDoesNotOwnTheSessionLifetime)
 {
   ControlModeManager control;
-  auto session = control.try_start_session(ControlMode::SERVO_J);
+  auto session = control.tryStartSession(ControlMode::SERVO_J);
   ASSERT_TRUE(session);
   const auto copy = *session;
   session.reset();
-  EXPECT_EQ(control.get_mode(), ControlMode::SERVO_J);
-  EXPECT_TRUE(control.is_session_active(copy));
-  EXPECT_TRUE(control.stop_session(copy));
+  EXPECT_EQ(control.getControlMode(), ControlMode::SERVO_J);
+  EXPECT_TRUE(control.isSessionActive(copy));
+  EXPECT_TRUE(control.stopSession(copy));
 }
 
 TEST(ControlModeManager, RejectsSessionWithMismatchedMode)
 {
   ControlModeManager control;
-  const auto session = control.try_start_session(ControlMode::SERVO_J);
+  const auto session = control.tryStartSession(ControlMode::SERVO_J);
   ASSERT_TRUE(session);
   auto modified = *session;
   modified.mode = ControlMode::DEFAULT;
-  EXPECT_FALSE(control.is_session_active(modified));
-  EXPECT_FALSE(control.stop_session(modified));
-  EXPECT_TRUE(control.is_session_active(*session));
+  EXPECT_FALSE(control.isSessionActive(modified));
+  EXPECT_FALSE(control.stopSession(modified));
+  EXPECT_TRUE(control.isSessionActive(*session));
 }
 
 TEST(ControlModeManager, StaleSessionCannotStopNextSession)
 {
   ControlModeManager control;
   for (const bool force_stop : {false, true}) {
-    const auto previous = control.try_start_session(ControlMode::SERVO_J);
+    const auto previous = control.tryStartSession(ControlMode::SERVO_J);
     ASSERT_TRUE(previous);
     if (force_stop) {
-      control.force_stop_session();
+      control.forceStopSession();
     } else {
-      ASSERT_TRUE(control.stop_session(*previous));
+      ASSERT_TRUE(control.stopSession(*previous));
     }
-    EXPECT_EQ(control.get_mode(), ControlMode::DEFAULT);
-    const auto current = control.try_start_session(ControlMode::SERVO_J);
+    EXPECT_EQ(control.getControlMode(), ControlMode::DEFAULT);
+    const auto current = control.tryStartSession(ControlMode::SERVO_J);
     ASSERT_TRUE(current);
     EXPECT_NE(previous->id, current->id);
-    EXPECT_FALSE(control.is_session_active(*previous));
-    EXPECT_FALSE(control.stop_session(*previous));
-    EXPECT_TRUE(control.is_session_active(*current));
-    EXPECT_EQ(control.get_mode(), ControlMode::SERVO_J);
-    EXPECT_TRUE(control.stop_session(*current));
+    EXPECT_FALSE(control.isSessionActive(*previous));
+    EXPECT_FALSE(control.stopSession(*previous));
+    EXPECT_TRUE(control.isSessionActive(*current));
+    EXPECT_EQ(control.getControlMode(), ControlMode::SERVO_J);
+    EXPECT_TRUE(control.stopSession(*current));
   }
 }
 
@@ -108,23 +108,23 @@ TEST(ControlModeManager, RejectsSessionFromAnotherDriver)
 {
   ControlModeManager first;
   ControlModeManager second;
-  const auto a = first.try_start_session(ControlMode::SERVO_J);
-  const auto b = second.try_start_session(ControlMode::SERVO_J);
+  const auto a = first.tryStartSession(ControlMode::SERVO_J);
+  const auto b = second.tryStartSession(ControlMode::SERVO_J);
   ASSERT_TRUE(a);
   ASSERT_TRUE(b);
   EXPECT_NE(a->id, b->id);
-  EXPECT_FALSE(first.stop_session(*b));
-  EXPECT_FALSE(second.is_session_active(*a));
-  EXPECT_TRUE(first.is_session_active(*a));
-  EXPECT_TRUE(second.is_session_active(*b));
+  EXPECT_FALSE(first.stopSession(*b));
+  EXPECT_FALSE(second.isSessionActive(*a));
+  EXPECT_TRUE(first.isSessionActive(*a));
+  EXPECT_TRUE(second.isSessionActive(*b));
 }
 
 TEST(ControlModeManager, ForceStopWithoutSessionKeepsDefaultMode)
 {
   ControlModeManager control;
-  control.force_stop_session();
-  EXPECT_EQ(control.get_mode(), ControlMode::DEFAULT);
-  EXPECT_TRUE(control.try_start_session(ControlMode::SERVO_J));
+  control.forceStopSession();
+  EXPECT_EQ(control.getControlMode(), ControlMode::DEFAULT);
+  EXPECT_TRUE(control.tryStartSession(ControlMode::SERVO_J));
 }
 
 TEST(ControlModeManager, ConcurrentClientsReceiveOnlyOneSession)
@@ -134,7 +134,7 @@ TEST(ControlModeManager, ConcurrentClientsReceiveOnlyOneSession)
   const auto ready = start.get_future().share();
   const auto request = [&]() {
       ready.wait();
-      return control.try_start_session(ControlMode::SERVO_J);
+      return control.tryStartSession(ControlMode::SERVO_J);
     };
   auto first = std::async(std::launch::async, request);
   auto second = std::async(std::launch::async, request);
@@ -143,7 +143,7 @@ TEST(ControlModeManager, ConcurrentClientsReceiveOnlyOneSession)
   const auto b = second.get();
   ASSERT_NE(a.has_value(), b.has_value());
   const auto & winner = a ? *a : *b;
-  EXPECT_TRUE(control.is_session_active(winner));
+  EXPECT_TRUE(control.isSessionActive(winner));
 }
 
 }  // namespace

@@ -20,7 +20,45 @@
 
 namespace mg400_interface
 {
-ControlModeManager::SessionId ControlModeManager::issue_session_id()
+ControlMode ControlModeManager::getControlMode() const
+{
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  return this->session_ ? this->session_->mode : ControlMode::DEFAULT;
+}
+
+std::optional<ControlModeManager::Session> ControlModeManager::tryStartSession(ControlMode mode)
+{
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  if (mode != ControlMode::SERVO_J || this->session_) {
+    return std::nullopt;
+  }
+  this->session_ = Session{this->issueSessionId(), mode};
+  return this->session_;
+}
+
+bool ControlModeManager::isSessionActive(const Session & session) const
+{
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  return this->matchesSessionLocked(session);
+}
+
+bool ControlModeManager::stopSession(const Session & session)
+{
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  if (!this->matchesSessionLocked(session)) {
+    return false;
+  }
+  this->session_.reset();
+  return true;
+}
+
+void ControlModeManager::forceStopSession()
+{
+  std::lock_guard<std::mutex> lock(this->mutex_);
+  this->session_.reset();
+}
+
+ControlModeManager::SessionId ControlModeManager::issueSessionId()
 {
   const auto uuid = boost::uuids::random_generator{}();
   SessionId id;
@@ -28,47 +66,9 @@ ControlModeManager::SessionId ControlModeManager::issue_session_id()
   return id;
 }
 
-ControlMode ControlModeManager::get_mode() const
+bool ControlModeManager::matchesSessionLocked(const Session & session) const
 {
-  std::lock_guard<std::mutex> lock(mutex_);
-  return session_ ? session_->mode : ControlMode::DEFAULT;
+  return this->session_ && this->session_->id == session.id &&
+         this->session_->mode == session.mode;
 }
-
-std::optional<ControlModeManager::Session> ControlModeManager::try_start_session(ControlMode mode)
-{
-  std::lock_guard<std::mutex> lock(mutex_);
-  if (mode != ControlMode::SERVO_J || session_) {
-    return std::nullopt;
-  }
-  session_ = Session{issue_session_id(), mode};
-  return session_;
-}
-
-bool ControlModeManager::matches_session_locked(const Session & session) const
-{
-  return session_ && session_->id == session.id && session_->mode == session.mode;
-}
-
-bool ControlModeManager::is_session_active(const Session & session) const
-{
-  std::lock_guard<std::mutex> lock(mutex_);
-  return matches_session_locked(session);
-}
-
-bool ControlModeManager::stop_session(const Session & session)
-{
-  std::lock_guard<std::mutex> lock(mutex_);
-  if (!matches_session_locked(session)) {
-    return false;
-  }
-  session_.reset();
-  return true;
-}
-
-void ControlModeManager::force_stop_session()
-{
-  std::lock_guard<std::mutex> lock(mutex_);
-  session_.reset();
-}
-
 }  // namespace mg400_interface

@@ -42,15 +42,15 @@ public:
     ControlMode mode;
   };
 
-  ControlMode get_mode() const;
-  std::optional<Session> try_start_session(ControlMode mode);
-  bool is_session_active(const Session & session) const;
-  bool stop_session(const Session & session);
-  void force_stop_session();
+  ControlMode getControlMode() const;
+  std::optional<Session> tryStartSession(ControlMode mode);
+  bool isSessionActive(const Session & session) const;
+  bool stopSession(const Session & session);
+  void forceStopSession();
 
 private:
-  static SessionId issue_session_id();
-  bool matches_session_locked(const Session & session) const;
+  static SessionId issueSessionId();
+  bool matchesSessionLocked(const Session & session) const;
 
   mutable std::mutex mutex_;
   std::optional<Session> session_;
