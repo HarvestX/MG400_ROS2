@@ -7,12 +7,12 @@ Starting a session requires a connection to the robot.
 
 ## ROS interfaces
 
-| Interface | Type | Purpose |
-| --- | --- | --- |
-| `servo_j_session` | `mg400_msgs/srv/ServoJSession` | Start or stop one session |
+| Interface                | Type                                 | Purpose                                    |
+| ------------------------ | ------------------------------------ | ------------------------------------------ |
+| `servo_j_session`        | `mg400_msgs/srv/ServoJSession`       | Start or stop one session                  |
 | `finish_servo_j_segment` | `mg400_msgs/srv/FinishServoJSegment` | Finish a trajectory and retain the session |
-| `servo_j` | `mg400_msgs/msg/ServoJ` | Publish joint targets for that session |
-| `robot_state` | `mg400_msgs/msg/RobotState` | Check robot state and feedback freshness |
+| `servo_j`                | `mg400_msgs/msg/ServoJ`              | Publish joint targets for that session     |
+| `robot_state`            | `mg400_msgs/msg/RobotState`          | Check robot state and feedback freshness   |
 
 The node publishes `robot_state`; the plugin provides the first two
 interfaces. Names are relative to the node namespace. With the default

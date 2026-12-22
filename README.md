@@ -8,10 +8,9 @@ Dobot MG400 ROS2 Repository.
 
 ## Repository Status
 
-| ROS2 Distro | Branch | Build status |
-| --- | --- | --- |
-| **humble** | [`humble`](https://github.com/HarvestX/MG400_ROS2/tree/humble) | [![ci_humble](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml/badge.svg?branch=humble)](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml)
-
+| ROS2 Distro | Branch                                                         | Build status                                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **humble**  | [`humble`](https://github.com/HarvestX/MG400_ROS2/tree/humble) | [![ci_humble](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml/badge.svg?branch=humble)](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml) |
 
 ## Requirements
 
