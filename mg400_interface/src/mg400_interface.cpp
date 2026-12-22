@@ -94,6 +94,7 @@ bool MG400Interface::deactivate()
   discnt_dashboard_tcp_if_.join();
   discnt_realtime_tcp_if_.join();
   discnt_motion_tcp_if_.join();
+  this->control_modes_.forceStopSession();
 
   return true;
 }
@@ -105,6 +106,30 @@ bool MG400Interface::ok()
   // We assume MG400Interface is ok when realtime tcp interface is active.
   return this->isConnected() &&
          this->realtime_tcp_interface->isActive();
+}
+
+ControlMode MG400Interface::getControlMode() const
+{
+  return this->control_modes_.getControlMode();
+}
+
+std::optional<MG400Interface::ControlSession> MG400Interface::tryStartControlSession(
+  ControlMode mode)
+{
+  if (!this->realtime_tcp_interface || !this->ok()) {
+    return std::nullopt;
+  }
+  return this->control_modes_.tryStartSession(mode);
+}
+
+bool MG400Interface::isControlSessionActive(const ControlSession & session) const
+{
+  return this->control_modes_.isSessionActive(session);
+}
+
+bool MG400Interface::stopControlSession(const ControlSession & session)
+{
+  return this->control_modes_.stopSession(session);
 }
 
 const rclcpp::Logger MG400Interface::getLogger() noexcept
