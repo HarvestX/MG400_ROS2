@@ -63,7 +63,10 @@ public:
 
   bool activate();
   bool deactivate();
-  bool ok();
+  bool ok() const;
+
+  bool canStartMotion(std::string * rejection_reason = nullptr) const;
+  bool canStopJog(std::string * rejection_reason = nullptr) const;
 
   ControlMode getControlMode() const;
   std::optional<ControlSession> tryStartControlSession(ControlMode mode);
@@ -72,7 +75,7 @@ public:
 
 private:
   static const rclcpp::Logger getLogger() noexcept;
-  bool isConnected();
+  bool isConnected() const;
 };
 }  // namespace mg400_interface
 #endif

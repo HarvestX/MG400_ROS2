@@ -14,6 +14,8 @@
 
 #include "mg400_plugin/motion_api/move_jog.hpp"
 
+#include <string>
+
 namespace mg400_plugin
 {
 void MoveJog::configure(
@@ -48,9 +50,13 @@ void MoveJog::onServiceCall(
   ServiceT::Response::SharedPtr res)
 {
   res->error_id = -1;
-  const auto policy = req->jog.jog_mode.empty() ?
-    CommandPolicy::JOG_STOP : CommandPolicy::STANDARD;
-  if (!this->isMotionCommandReady("MoveJog", policy)) {
+  if (req->jog.jog_mode.empty()) {
+    std::string reason;
+    if (!this->mg400_interface_ || !this->mg400_interface_->canStopJog(&reason)) {
+      this->logMotionRejection("MoveJog", reason);
+      return;
+    }
+  } else if (!this->isMotionCommandReady("MoveJog")) {
     return;
   }
 
@@ -58,7 +64,7 @@ void MoveJog::onServiceCall(
     this->commander_->moveJog(req->jog.jog_mode);
     res->error_id = 0;
   } catch (const std::runtime_error & ex) {
-    RCLCPP_ERROR(this->node_logging_if_->get_logger(), ex.what());
+    RCLCPP_ERROR(this->node_logging_if_->get_logger(), "%s", ex.what());
   } catch (...) {
     RCLCPP_ERROR(this->node_logging_if_->get_logger(), "Interface Error");
   }

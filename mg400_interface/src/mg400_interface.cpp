@@ -13,9 +13,36 @@
 // limitations under the License.
 
 #include "mg400_interface/mg400_interface.hpp"
+#include "motion_conditions.hpp"
 
 namespace mg400_interface
 {
+
+namespace
+{
+bool checkMotion(
+  const MG400Interface & driver, bool (* allowed)(uint64_t, ControlMode) noexcept,
+  std::string * rejection_reason)
+{
+  uint64_t robot_mode;
+  if (!driver.ok() || !driver.realtime_tcp_interface->getRobotMode(robot_mode)) {
+    if (rejection_reason) {
+      *rejection_reason = "no realtime feedback";
+    }
+    return false;
+  }
+
+  const auto control_mode = driver.getControlMode();
+  if (allowed(robot_mode, control_mode)) {
+    return true;
+  }
+  if (rejection_reason) {
+    *rejection_reason = "robot_mode=" + std::to_string(robot_mode) +
+      ", control_mode=" + std::to_string(static_cast<unsigned int>(control_mode));
+  }
+  return false;
+}
+}  // namespace
 
 MG400Interface::MG400Interface(const std::string & ip_address)
 : IP(ip_address)
@@ -99,13 +126,23 @@ bool MG400Interface::deactivate()
   return true;
 }
 
-bool MG400Interface::ok()
+bool MG400Interface::ok() const
 {
   // When MG400 is being initialized when booting up, realtime tcp interface
   // will be connected but not active yet.
   // We assume MG400Interface is ok when realtime tcp interface is active.
   return this->isConnected() &&
          this->realtime_tcp_interface->isActive();
+}
+
+bool MG400Interface::canStartMotion(std::string * rejection_reason) const
+{
+  return checkMotion(*this, detail::canStartMotion, rejection_reason);
+}
+
+bool MG400Interface::canStopJog(std::string * rejection_reason) const
+{
+  return checkMotion(*this, detail::canStopJog, rejection_reason);
 }
 
 ControlMode MG400Interface::getControlMode() const
@@ -116,7 +153,7 @@ ControlMode MG400Interface::getControlMode() const
 std::optional<MG400Interface::ControlSession> MG400Interface::tryStartControlSession(
   ControlMode mode)
 {
-  if (!this->realtime_tcp_interface || !this->ok()) {
+  if (!this->ok()) {
     return std::nullopt;
   }
   return this->control_modes_.tryStartSession(mode);
@@ -137,9 +174,10 @@ const rclcpp::Logger MG400Interface::getLogger() noexcept
   return rclcpp::get_logger("MG400Interface");
 }
 
-bool MG400Interface::isConnected()
+bool MG400Interface::isConnected() const
 {
-  return this->dashboard_tcp_if_->isConnected() &&
+  return this->dashboard_tcp_if_ && this->realtime_tcp_interface && this->motion_tcp_if_ &&
+         this->dashboard_tcp_if_->isConnected() &&
          this->realtime_tcp_interface->isConnected() &&
          this->motion_tcp_if_->isConnected();
 }

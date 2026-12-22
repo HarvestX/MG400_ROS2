@@ -105,39 +105,22 @@ class MotionApiPluginBase
 public:
   using SharedPtr = std::shared_ptr<MotionApiPluginBase>;
 
-  enum class CommandPolicy
-  {
-    STANDARD,
-    JOG_STOP,
-  };
-
-  static bool isMotionModeReady(
-    const uint64_t mode, const CommandPolicy policy = CommandPolicy::STANDARD) noexcept
-  {
-    using RobotMode = mg400_msgs::msg::RobotMode;
-    return mode == RobotMode::ENABLE ||
-           (policy == CommandPolicy::JOG_STOP && mode == RobotMode::JOG);
-  }
-
 protected:
-  bool isMotionCommandReady(
-    const char * command_name,
-    const CommandPolicy policy = CommandPolicy::STANDARD) const
+  bool isMotionCommandReady(const char * command_name) const
   {
-    const auto logger = this->node_logging_if_->get_logger();
-    uint64_t mode;
-    if (!this->mg400_interface_ || !this->mg400_interface_->realtime_tcp_interface ||
-      !this->mg400_interface_->ok() ||
-      !this->mg400_interface_->realtime_tcp_interface->getRobotMode(mode))
-    {
-      RCLCPP_ERROR(logger, "%s rejected: no realtime feedback", command_name);
-      return false;
-    }
-    if (!isMotionModeReady(mode, policy)) {
-      RCLCPP_ERROR(logger, "%s rejected: robot_mode=%" PRIu64, command_name, mode);
+    std::string reason;
+    if (!this->mg400_interface_ || !this->mg400_interface_->canStartMotion(&reason)) {
+      this->logMotionRejection(command_name, reason);
       return false;
     }
     return true;
+  }
+
+  void logMotionRejection(const char * command_name, const std::string & reason) const
+  {
+    RCLCPP_ERROR(
+      this->node_logging_if_->get_logger(), "%s rejected: %s", command_name,
+      this->mg400_interface_ ? reason.c_str() : "no MG400 interface");
   }
 
   std::optional<uint64_t> getCompletionMode() const

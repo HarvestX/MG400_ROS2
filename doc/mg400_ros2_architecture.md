@@ -38,7 +38,8 @@ publishers share the same feedback stream.
 
 The MG400 Firmware reports `RobotMode`. Within `MG400Interface`,
 `ControlModeManager` determines `ControlMode` from the active session.
-Motion plugins check both modes when deciding whether to accept a request.
+Before accepting a request, motion plugins ask `MG400Interface` to check
+the connection, realtime feedback and both modes.
 See _Robot Mode and Control Mode_ for the session rules and mode
 transitions.
 

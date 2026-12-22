@@ -57,11 +57,13 @@ if(BUILD_TESTING)
   set(TEST_TARGETS
     test_control_mode_manager
     test_error_msg_generator
-    test_joint_handler)
+    test_joint_handler
+    test_mg400_interface)
   foreach(TARGET ${TEST_TARGETS})
     ament_add_gtest(${TARGET} test/src/${TARGET}.cpp)
     target_link_libraries(${TARGET} ${PROJECT_NAME})
   endforeach()
+  target_include_directories(test_mg400_interface PRIVATE src)
 
   set(TEST_TARGETS
     test_response_parser
