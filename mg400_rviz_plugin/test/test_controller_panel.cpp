@@ -22,6 +22,7 @@
 #include <thread>
 
 #include <gtest/gtest.h>
+#include <mg400_interface/command_utils.hpp>
 #include <mg400_interface/joint_handler.hpp>
 #include <pluginlib/class_loader.hpp>
 
