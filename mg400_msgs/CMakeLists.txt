@@ -21,6 +21,7 @@ set(msg_files
   msg/IDArray.msg
   msg/JointCurrents.msg
   msg/JointMovJ.msg
+  msg/MotionAuthorityState.msg
   msg/MovJ.msg
   msg/MovJIO.msg
   msg/MovL.msg

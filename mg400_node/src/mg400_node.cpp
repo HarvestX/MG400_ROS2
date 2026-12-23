@@ -143,16 +143,24 @@ CallbackReturn MG400Node::on_configure(const State & /*previous_state*/)
 
   this->joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>(
     "joint_states", rclcpp::SystemDefaultsQoS());
+
   if (this->get_parameter("publish_end_pose").as_bool()) {
     this->end_pose_pub_ = this->create_publisher<geometry_msgs::msg::PoseStamped>(
       "end_pose", rclcpp::SensorDataQoS());
   }
+
   if (this->get_parameter("publish_joint_currents").as_bool()) {
     this->joint_currents_pub_ = this->create_publisher<mg400_msgs::msg::JointCurrents>(
       "joint_currents", rclcpp::SensorDataQoS());
   }
+
   this->robot_mode_pub_ = this->create_publisher<mg400_msgs::msg::RobotMode>(
     "robot_mode", rclcpp::SensorDataQoS());
+
+  this->motion_authority_pub_ = this->create_publisher<mg400_msgs::msg::MotionAuthorityState>(
+    "motion_authority", rclcpp::QoS(1).reliable().transient_local());
+  this->publishMotionAuthority();
+
   this->error_id_pub_ = this->create_publisher<mg400_msgs::msg::ErrorID>(
     "error_id", rclcpp::QoS(rclcpp::KeepLast(1)).reliable().durability_volatile());
 
@@ -207,6 +215,7 @@ CallbackReturn MG400Node::on_deactivate(const State & /*previous_state*/)
 
   this->cancelTimer();
   this->interface_->deactivate();
+  this->publishMotionAuthority();
 
   if (this->get_parameter("auto_connect").as_bool() && this->connection_interrupted_) {
     RCLCPP_INFO(this->get_logger(), "Try reconnecting in 5 seconds ...");
@@ -225,6 +234,7 @@ CallbackReturn MG400Node::on_cleanup(const State & /*previous_state*/)
   this->end_pose_pub_.reset();
   this->joint_currents_pub_.reset();
   this->robot_mode_pub_.reset();
+  this->motion_authority_pub_.reset();
   this->error_id_pub_.reset();
   this->external_force_pub_.reset();
   this->external_force_estimator_.reset();
@@ -242,6 +252,7 @@ CallbackReturn MG400Node::on_shutdown(const State & /*previous_state*/)
   this->end_pose_pub_.reset();
   this->joint_currents_pub_.reset();
   this->robot_mode_pub_.reset();
+  this->motion_authority_pub_.reset();
   this->error_id_pub_.reset();
   this->external_force_pub_.reset();
   this->external_force_estimator_.reset();
@@ -260,6 +271,7 @@ CallbackReturn MG400Node::on_error(const State & /*previous_state*/)
   this->end_pose_pub_.reset();
   this->joint_currents_pub_.reset();
   this->robot_mode_pub_.reset();
+  this->motion_authority_pub_.reset();
   this->error_id_pub_.reset();
   this->external_force_pub_.reset();
   this->external_force_estimator_.reset();
@@ -335,6 +347,21 @@ void MG400Node::publishRobotMode()
   if (this->interface_->realtime_tcp_interface->getRobotMode(msg->robot_mode)) {
     this->robot_mode_pub_->publish(std::move(msg));
   }
+}
+
+void MG400Node::publishMotionAuthority()
+{
+  using mg400_interface::MotionType;
+  using Msg = mg400_msgs::msg::MotionAuthorityState;
+  static_assert(static_cast<uint8_t>(MotionType::NONE) == Msg::NONE);
+  static_assert(static_cast<uint8_t>(MotionType::MOVE) == Msg::MOVE);
+  static_assert(static_cast<uint8_t>(MotionType::JOG) == Msg::JOG);
+  static_assert(static_cast<uint8_t>(MotionType::SERVO_J) == Msg::SERVO_J);
+
+  Msg msg;
+  msg.type = static_cast<uint8_t>(this->interface_->getMotionType());
+  msg.occupied = msg.type != Msg::NONE;
+  this->motion_authority_pub_->publish(msg);
 }
 
 void MG400Node::publishExternalForce()
@@ -448,6 +475,8 @@ void MG400Node::runTimer()
   }
   this->robot_mode_timer_ = this->create_wall_timer(
     100ms, std::bind(&MG400Node::publishRobotMode, this));
+  this->motion_authority_timer_ = this->create_wall_timer(
+    100ms, std::bind(&MG400Node::publishMotionAuthority, this));
   this->error_timer_ = this->create_wall_timer(
     500ms, std::bind(&MG400Node::publishErrorId, this));
   this->interface_check_timer_ = this->create_wall_timer(
@@ -464,6 +493,7 @@ void MG400Node::cancelTimer()
   this->end_pose_timer_.reset();
   this->joint_currents_timer_.reset();
   this->robot_mode_timer_.reset();
+  this->motion_authority_timer_.reset();
   this->error_timer_.reset();
   this->interface_check_timer_.reset();
   this->external_force_timer_.reset();

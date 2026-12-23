@@ -26,6 +26,7 @@
 #include <lifecycle_msgs/msg/state.hpp>
 #include <mg400_msgs/msg/error_id.hpp>
 #include <mg400_msgs/msg/joint_currents.hpp>
+#include <mg400_msgs/msg/motion_authority_state.hpp>
 #include <mg400_msgs/msg/robot_mode.hpp>
 #include <std_msgs/msg/bool.hpp>
 #include "mg400_interface/external_force_estimator.hpp"
@@ -78,6 +79,7 @@ private:
   rclcpp::TimerBase::SharedPtr end_pose_timer_;
   rclcpp::TimerBase::SharedPtr joint_currents_timer_;
   rclcpp::TimerBase::SharedPtr robot_mode_timer_;
+  rclcpp::TimerBase::SharedPtr motion_authority_timer_;
   rclcpp::TimerBase::SharedPtr error_timer_;
   rclcpp::TimerBase::SharedPtr interface_check_timer_;
   rclcpp::TimerBase::SharedPtr connect_timer_;
@@ -87,6 +89,7 @@ private:
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr end_pose_pub_;
   rclcpp::Publisher<mg400_msgs::msg::JointCurrents>::SharedPtr joint_currents_pub_;
   rclcpp::Publisher<mg400_msgs::msg::RobotMode>::SharedPtr robot_mode_pub_;
+  rclcpp::Publisher<mg400_msgs::msg::MotionAuthorityState>::SharedPtr motion_authority_pub_;
   rclcpp::Publisher<mg400_msgs::msg::ErrorID>::SharedPtr error_id_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr mg400_connected_pub_;
   rclcpp::Publisher<geometry_msgs::msg::WrenchStamped>::SharedPtr external_force_pub_;
@@ -119,6 +122,7 @@ private:
   void publishEndPose();
   void publishJointCurrents();
   void publishRobotMode();
+  void publishMotionAuthority();
   void publishExternalForce();
   void publishErrorId();
   void publishConnectionStatus(bool connected);
