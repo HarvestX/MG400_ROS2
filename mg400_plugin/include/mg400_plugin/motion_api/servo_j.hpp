@@ -15,6 +15,8 @@
 #ifndef MG400_PLUGIN__MOTION_API__SERVO_J_HPP_
 #define MG400_PLUGIN__MOTION_API__SERVO_J_HPP_
 
+#include <chrono>
+
 #include <mg400_msgs/msg/servo_j.hpp>
 #include <mg400_msgs/srv/acquire_servo_j_authority.hpp>
 #include <mg400_msgs/srv/release_servo_j_authority.hpp>
@@ -39,11 +41,16 @@ private:
   using Target = mg400_msgs::msg::ServoJ;
   using AcquireAuthority = mg400_msgs::srv::AcquireServoJAuthority;
   using ReleaseAuthority = mg400_msgs::srv::ReleaseServoJAuthority;
+  using Clock = std::chrono::steady_clock;
 
   rclcpp::Service<AcquireAuthority>::SharedPtr acquire_srv_;
   rclcpp::Service<ReleaseAuthority>::SharedPtr release_srv_;
   rclcpp::Subscription<Target>::SharedPtr target_sub_;
+  rclcpp::TimerBase::SharedPtr authority_timer_;
+  Clock::time_point authority_deadline_{};
 
+  void checkAuthority();
+  bool releaseAuthority();
   void onAcquireAuthority(
     const AcquireAuthority::Request::SharedPtr, AcquireAuthority::Response::SharedPtr);
   void onReleaseAuthority(
