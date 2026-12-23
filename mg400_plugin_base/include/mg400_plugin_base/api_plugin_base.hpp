@@ -106,9 +106,6 @@ class DashboardApiPluginBase
 class MotionApiPluginBase
   : public ApiPluginBase<mg400_interface::MotionCommander>
 {
-public:
-  using SharedPtr = std::shared_ptr<MotionApiPluginBase>;
-
 protected:
   std::mutex authority_mutex_;
   std::optional<mg400_interface::MotionAuthority> authority_;

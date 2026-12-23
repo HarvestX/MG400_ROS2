@@ -109,8 +109,6 @@ class MotionApiLoader
   : public ApiLoaderBase<MotionApiPluginBase>
 {
 public:
-  using SharedPtr = std::shared_ptr<MotionApiLoader>;
-
   MotionApiLoader()
   : ApiLoaderBase<MotionApiPluginBase>(
       "MotionApiPluginBase")
