@@ -49,6 +49,9 @@ MG400Interface::MG400Interface(const std::string & ip_address)
 
 bool MG400Interface::configure(const std::string & frame_id_prefix)
 {
+  std::lock_guard<std::mutex> lock(this->lifecycle_mutex_);
+  this->motion_authority_manager_.forceRelease();
+
   this->dashboard_tcp_if_ = std::make_unique<DashboardTcpInterface>(this->IP);
   this->motion_tcp_if_ = std::make_unique<MotionTcpInterface>(this->IP);
   this->realtime_tcp_interface = std::make_shared<RealtimeFeedbackTcpInterface>(
@@ -112,6 +115,9 @@ bool MG400Interface::activate()
 
 bool MG400Interface::deactivate()
 {
+  std::lock_guard<std::mutex> lock(this->lifecycle_mutex_);
+  this->motion_authority_manager_.forceRelease();
+
   // disconnect each interface in parallel because it takes time sometimes.
   std::thread discnt_dashboard_tcp_if_([this]() {this->dashboard_tcp_if_->disConnect();});
   std::thread discnt_realtime_tcp_if_([this]() {this->realtime_tcp_interface->disConnect();});
@@ -140,6 +146,31 @@ bool MG400Interface::canStartMotion(std::string * rejection_reason) const
 bool MG400Interface::canStopJog(std::string * rejection_reason) const
 {
   return checkMotion(*this, detail::canStopJog, rejection_reason);
+}
+
+MotionType MG400Interface::getMotionType() const
+{
+  return this->motion_authority_manager_.getMotionType();
+}
+
+std::optional<MotionAuthority> MG400Interface::tryAcquireMotionAuthority(MotionType type)
+{
+  // Do not grant authority while the TCP connections are being replaced or closed.
+  std::unique_lock<std::mutex> lock(this->lifecycle_mutex_, std::try_to_lock);
+  if (!lock || !this->ok()) {
+    return std::nullopt;
+  }
+  return this->motion_authority_manager_.tryAcquire(type);
+}
+
+bool MG400Interface::isMotionAuthorityActive(const MotionAuthority & authority) const
+{
+  return this->motion_authority_manager_.isActive(authority);
+}
+
+bool MG400Interface::releaseMotionAuthority(const MotionAuthority & authority)
+{
+  return this->motion_authority_manager_.release(authority);
 }
 
 const rclcpp::Logger MG400Interface::getLogger() noexcept

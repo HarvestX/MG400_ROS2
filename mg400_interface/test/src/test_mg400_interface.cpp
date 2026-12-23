@@ -27,6 +27,17 @@ namespace mg400_interface
 
 using RobotMode = mg400_msgs::msg::RobotMode;
 
+TEST(MG400Interface, RejectsAuthorityWithoutFeedback)
+{
+  MG400Interface driver("127.0.0.1");
+  EXPECT_FALSE(driver.tryAcquireMotionAuthority(MotionType::MOVE));
+  ASSERT_TRUE(driver.configure());
+  for (const auto type : {MotionType::MOVE, MotionType::JOG, MotionType::SERVO_J}) {
+    EXPECT_FALSE(driver.tryAcquireMotionAuthority(type));
+  }
+  EXPECT_EQ(driver.getMotionType(), MotionType::NONE);
+}
+
 TEST(MG400Interface, RejectsMotionWithoutFeedback)
 {
   MG400Interface driver("127.0.0.1");
