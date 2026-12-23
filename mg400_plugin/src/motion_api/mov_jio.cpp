@@ -75,7 +75,7 @@ rclcpp_action::GoalResponse MovJIO::handle_goal(
       goal->pose.header.frame_id, rclcpp::Time(0));
     tf2::doTransform(goal->pose, tf_goal, transform);
   } catch (const tf2::TransformException & e) {
-    RCLCPP_ERROR(this->node_logging_if_->get_logger(), e.what());
+    RCLCPP_ERROR(this->node_logging_if_->get_logger(), "%s", e.what());
     return rclcpp_action::GoalResponse::REJECT;
   }
 
@@ -142,7 +142,7 @@ void MovJIO::execute(const std::shared_ptr<GoalHandle> goal_handle)
       angles[0] * 180.0 / M_PI, angles[1] * 180.0 / M_PI, angles[2] * 180.0 / M_PI,
       angles[3] * 180.0 / M_PI);
   } catch (const std::exception & e) {
-    RCLCPP_ERROR(this->node_logging_if_->get_logger(), e.what());
+    RCLCPP_ERROR(this->node_logging_if_->get_logger(), "%s", e.what());
     // ErrorID 18: Inverse kinematics error with result out of working area
     result->result = false;
     result->error_id.controller.ids.emplace_back(18);
@@ -183,7 +183,7 @@ void MovJIO::execute(const std::shared_ptr<GoalHandle> goal_handle)
       speed_j, acc_j, cp);
   } catch (const std::exception & e) {
     RCLCPP_ERROR(
-      this->node_logging_if_->get_logger(), e.what());
+      this->node_logging_if_->get_logger(), "%s", e.what());
     return;
   }
 

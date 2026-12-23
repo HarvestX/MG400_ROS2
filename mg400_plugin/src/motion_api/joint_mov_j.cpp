@@ -156,7 +156,7 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
       goal_angles[0], goal_angles[1], goal_angles[2], goal_angles[3], speed_j, acc_j, cp);
   } catch (const std::exception & e) {
     RCLCPP_ERROR(
-      this->node_logging_if_->get_logger(), e.what());
+      this->node_logging_if_->get_logger(), "%s", e.what());
     return;
   }
 
