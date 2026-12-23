@@ -1,4 +1,0 @@
-# Motion authority ID returned by StartServoJSession.
-unique_identifier_msgs/UUID id
----
-bool success

@@ -16,8 +16,8 @@
 #define MG400_PLUGIN__MOTION_API__SERVO_J_HPP_
 
 #include <mg400_msgs/msg/servo_j.hpp>
-#include <mg400_msgs/srv/end_servo_j_session.hpp>
-#include <mg400_msgs/srv/start_servo_j_session.hpp>
+#include <mg400_msgs/srv/acquire_servo_j_authority.hpp>
+#include <mg400_msgs/srv/release_servo_j_authority.hpp>
 #include <mg400_plugin_base/api_plugin_base.hpp>
 
 namespace mg400_plugin
@@ -37,15 +37,17 @@ public:
 
 private:
   using Target = mg400_msgs::msg::ServoJ;
-  using StartSession = mg400_msgs::srv::StartServoJSession;
-  using EndSession = mg400_msgs::srv::EndServoJSession;
+  using AcquireAuthority = mg400_msgs::srv::AcquireServoJAuthority;
+  using ReleaseAuthority = mg400_msgs::srv::ReleaseServoJAuthority;
 
-  rclcpp::Service<StartSession>::SharedPtr start_srv_;
-  rclcpp::Service<EndSession>::SharedPtr end_srv_;
+  rclcpp::Service<AcquireAuthority>::SharedPtr acquire_srv_;
+  rclcpp::Service<ReleaseAuthority>::SharedPtr release_srv_;
   rclcpp::Subscription<Target>::SharedPtr target_sub_;
 
-  void onStartSession(const StartSession::Request::SharedPtr, StartSession::Response::SharedPtr);
-  void onEndSession(const EndSession::Request::SharedPtr, EndSession::Response::SharedPtr);
+  void onAcquireAuthority(
+    const AcquireAuthority::Request::SharedPtr, AcquireAuthority::Response::SharedPtr);
+  void onReleaseAuthority(
+    const ReleaseAuthority::Request::SharedPtr, ReleaseAuthority::Response::SharedPtr);
   void onTarget(const Target & target);
 };
 }  // namespace mg400_plugin

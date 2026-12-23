@@ -2,9 +2,9 @@
      role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif"
      font-size="18" text-anchor="middle" fill="#1b354b">
   <title id="title">Motion authority by motion type</title>
-  <desc id="desc">The driver starts in NONE. One move, jog, or ServoJ session can
-    hold authority at a time. Releasing authority or deactivating the driver
-    returns the motion type to NONE.</desc>
+  <desc id="desc">The driver starts in NONE. Only one operation can hold
+    MOVE, JOG, or SERVO_J authority at a time. Releasing authority or
+    deactivating the driver returns the motion type to NONE.</desc>
   <defs>
     <marker id="authority-arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"
             markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse">
@@ -28,8 +28,8 @@
     <text x="159" y="179" text-anchor="start">Goal<tspan x="159" dy="22">ends</tspan></text>
     <text x="321" y="179" text-anchor="end">Jog<tspan x="321" dy="22">starts</tspan></text>
     <text x="379" y="179" text-anchor="start">Stop<tspan x="379" dy="22">sent</tspan></text>
-    <text x="541" y="179" text-anchor="end">Session<tspan x="541" dy="22">starts</tspan></text>
-    <text x="599" y="179" text-anchor="start">Session<tspan x="599" dy="22">ends</tspan></text>
+    <text x="541" y="179" text-anchor="end">Authority<tspan x="541" dy="22">granted</tspan></text>
+    <text x="599" y="179" text-anchor="start">Authority<tspan x="599" dy="22">released</tspan></text>
   </g>
   <g stroke-width="1.8" fill="#07675f" stroke="#066159">
     <rect x="260" y="76" width="180" height="60" rx="12" fill="#fff" stroke="#7892a9"/>

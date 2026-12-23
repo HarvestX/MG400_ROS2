@@ -87,18 +87,18 @@ The table shows how long a plugin holds authority for each motion type.
 | ---------- | ------------------ | -------------------------------------------------------------- | --------------------------------------------------- |
 | `MOVE`     | At goal acceptance | For the entire action, including the wait for motion to finish | When the goal succeeds, aborts, or is canceled      |
 | `JOG`      | At jog start       | Throughout the jog, including after the service returns        | When the plugin successfully sends the stop command |
-| `SERVO_J`  | At session start   | Throughout the ServoJ session, including between targets       | When the session ends                               |
+| `SERVO_J`  | On client request  | Across all targets, including the intervals between them       | When the client requests release with the same ID   |
 
 **The plugin acquires authority before accepting a `MOVE` goal.**
 In `handle_goal()`, it validates the goal and tries to acquire authority.
 If acquisition fails, the plugin returns `REJECT`. Otherwise, it binds
 the authority to the goal and returns `ACCEPT_AND_EXECUTE`.
 
-**A ServoJ session holds `SERVO_J` authority between service calls.**
-When the robot is in `ENABLE`, `start_servo_j_session` tries to acquire
-authority. On success, it returns the authority UUID in `id`. The client
-uses the same `id` for each `servo_j` target and for `end_servo_j_session`.
-A mismatched ID leaves the active session unchanged.
+**The `ServoJ` plugin holds `SERVO_J` authority between targets.**
+When the robot is in `ENABLE`, the client calls `acquire_servo_j_authority`.
+On success, the service returns the authority UUID in `id`. The client
+uses the same `id` for each `servo_j` target and for `release_servo_j_authority`.
+The plugin rejects mismatched IDs and retains authority.
 
 ### Identifying motion authority
 
@@ -191,15 +191,15 @@ prefix from class names.
 
 #### Motion
 
-| Plugin         | ROS 2 endpoint          | Type    | Loaded by default |
-| -------------- | ----------------------- | ------- | ----------------- |
-| `CommandQueue` | `command_queue`         | Action  | Yes               |
-| `JointMovJ`    | `joint_mov_j`           | Action  | Yes               |
-| `MoveJog`      | `move_jog`              | Service | Yes               |
-| `MovJ`         | `mov_j`                 | Action  | Yes               |
-| `MovJIO`       | `mov_jio`               | Action  | Yes               |
-| `MovL`         | `mov_l`                 | Action  | Yes               |
-| `MovLIO`       | `mov_lio`               | Action  | Yes               |
-| `ServoJ`       | `start_servo_j_session` | Service | Yes               |
-| `ServoJ`       | `servo_j`               | Topic   | Yes               |
-| `ServoJ`       | `end_servo_j_session`   | Service | Yes               |
+| Plugin         | ROS 2 endpoint              | Type    | Loaded by default |
+| -------------- | --------------------------- | ------- | ----------------- |
+| `CommandQueue` | `command_queue`             | Action  | Yes               |
+| `JointMovJ`    | `joint_mov_j`               | Action  | Yes               |
+| `MoveJog`      | `move_jog`                  | Service | Yes               |
+| `MovJ`         | `mov_j`                     | Action  | Yes               |
+| `MovJIO`       | `mov_jio`                   | Action  | Yes               |
+| `MovL`         | `mov_l`                     | Action  | Yes               |
+| `MovLIO`       | `mov_lio`                   | Action  | Yes               |
+| `ServoJ`       | `acquire_servo_j_authority` | Service | Yes               |
+| `ServoJ`       | `servo_j`                   | Topic   | Yes               |
+| `ServoJ`       | `release_servo_j_authority` | Service | Yes               |

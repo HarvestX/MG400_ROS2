@@ -40,12 +40,12 @@ void ServoJ::configure(
   using namespace std::placeholders;  // NOLINT
   const auto group = this->node_base_if_->get_default_callback_group();
   const auto qos = rclcpp::ServicesQoS().get_rmw_qos_profile();
-  this->start_srv_ = rclcpp::create_service<StartSession>(
-    this->node_base_if_, this->node_services_if_, "start_servo_j_session",
-    std::bind(&ServoJ::onStartSession, this, _1, _2), qos, group);
-  this->end_srv_ = rclcpp::create_service<EndSession>(
-    this->node_base_if_, this->node_services_if_, "end_servo_j_session",
-    std::bind(&ServoJ::onEndSession, this, _1, _2), qos, group);
+  this->acquire_srv_ = rclcpp::create_service<AcquireAuthority>(
+    this->node_base_if_, this->node_services_if_, "acquire_servo_j_authority",
+    std::bind(&ServoJ::onAcquireAuthority, this, _1, _2), qos, group);
+  this->release_srv_ = rclcpp::create_service<ReleaseAuthority>(
+    this->node_base_if_, this->node_services_if_, "release_servo_j_authority",
+    std::bind(&ServoJ::onReleaseAuthority, this, _1, _2), qos, group);
 }
 
 void ServoJ::configureTopics(rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr node_topics_if)
@@ -55,8 +55,8 @@ void ServoJ::configureTopics(rclcpp::node_interfaces::NodeTopicsInterface::Share
     std::bind(&ServoJ::onTarget, this, std::placeholders::_1));
 }
 
-void ServoJ::onStartSession(
-  const StartSession::Request::SharedPtr, StartSession::Response::SharedPtr res)
+void ServoJ::onAcquireAuthority(
+  const AcquireAuthority::Request::SharedPtr, AcquireAuthority::Response::SharedPtr res)
 {
   res->success = false;
   if (!this->isMotionCommandReady("ServoJ")) {
@@ -75,8 +75,8 @@ void ServoJ::onStartSession(
   res->success = true;
 }
 
-void ServoJ::onEndSession(
-  const EndSession::Request::SharedPtr req, EndSession::Response::SharedPtr res)
+void ServoJ::onReleaseAuthority(
+  const ReleaseAuthority::Request::SharedPtr req, ReleaseAuthority::Response::SharedPtr res)
 {
   if (!this->authority_ || this->authority_->id != req->id) {
     res->success = false;
