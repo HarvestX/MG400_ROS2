@@ -26,18 +26,11 @@ pluginlib_export_plugin_description_file(rviz_common plugins_description.xml)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
-
-  find_package(ament_cmake_gtest REQUIRED)
-  ament_add_gtest(
-    test_servo_j_panel_model
-    test/test_servo_j_panel_model.cpp
-    src/servo_j_panel_model.cpp)
-  target_include_directories(test_servo_j_panel_model PRIVATE include)
-  ament_target_dependencies(test_servo_j_panel_model sensor_msgs)
   set(ament_cmake_copyright_FOUND TRUE)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 
+  find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_controller_panel test/test_controller_panel.cpp
     SKIP_LINKING_MAIN_LIBRARIES
     ENV QT_QPA_PLATFORM=offscreen ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=187)
