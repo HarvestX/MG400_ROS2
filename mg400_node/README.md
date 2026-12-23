@@ -44,7 +44,7 @@ The following API interface plugin will be loaded by default
   - `ToolDOExecute`
   - `ToolDI`
 - Motion API
-  - `CommandQueue` (detailed [here](../doc/ComanndQueue.md))
+  - `CommandQueue`
   - `JointMovJ`
   - `MoveJog`
   - `MovJ`
