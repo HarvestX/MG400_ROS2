@@ -36,6 +36,7 @@
     "rclcpp",
     "rclpy",
     "rcond",
+    "rcpputils",
     "rosbag",
     "rosidl",
     "rtol",
