@@ -37,6 +37,6 @@
   <class
       type="mg400_plugin::ServoJ"
       base_class_type="mg400_plugin_base::MotionApiPluginBase">
-    <description>Start and end ServoJ sessions</description>
+    <description>Manage ServoJ sessions and stream joint targets</description>
   </class>
 </library>

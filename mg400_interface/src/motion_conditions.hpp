@@ -30,6 +30,11 @@ inline bool canStopJog(uint64_t robot_mode) noexcept
 {
   return robot_mode == mg400_msgs::msg::RobotMode::JOG || canStartMotion(robot_mode);
 }
+
+inline bool canSendServoJ(uint64_t robot_mode) noexcept
+{
+  return canStartMotion(robot_mode) || robot_mode == mg400_msgs::msg::RobotMode::RUNNING;
+}
 }  // namespace mg400_interface::detail
 
 #endif  // MG400_INTERFACE__SRC__MOTION_CONDITIONS_HPP_

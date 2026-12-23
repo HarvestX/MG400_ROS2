@@ -25,6 +25,7 @@
 #include <rclcpp/node_interfaces/node_base_interface.hpp>
 #include <rclcpp/node_interfaces/node_logging_interface.hpp>
 #include <rclcpp/node_interfaces/node_services_interface.hpp>
+#include <rclcpp/node_interfaces/node_topics_interface.hpp>
 #include <mg400_interface/mg400_interface.hpp>
 #include <mg400_msgs/msg/robot_mode.hpp>
 
@@ -59,6 +60,8 @@ public:
     const rclcpp::node_interfaces::NodeServicesInterface::SharedPtr,
     const rclcpp::node_interfaces::NodeWaitablesInterface::SharedPtr,
     const mg400_interface::MG400Interface::SharedPtr) = 0;
+
+  virtual void configureTopics(rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr) {}
 
 protected:
   bool configure_base(

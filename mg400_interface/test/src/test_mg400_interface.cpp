@@ -43,12 +43,15 @@ TEST(MG400Interface, RejectsMotionWithoutFeedback)
   MG400Interface driver("127.0.0.1");
   EXPECT_FALSE(driver.canStartMotion());
   EXPECT_FALSE(driver.canStopJog());
+  EXPECT_FALSE(driver.canSendServoJ());
 
   ASSERT_TRUE(driver.configure());
   std::string reason;
   EXPECT_FALSE(driver.canStartMotion(&reason));
   EXPECT_EQ(reason, "no realtime feedback");
   EXPECT_FALSE(driver.canStopJog(&reason));
+  EXPECT_EQ(reason, "no realtime feedback");
+  EXPECT_FALSE(driver.canSendServoJ(&reason));
   EXPECT_EQ(reason, "no realtime feedback");
 }
 
@@ -58,18 +61,28 @@ TEST(MG400Interface, AllowsMotionWhenEnabledAndOnlyStopDuringJog)
   EXPECT_TRUE(detail::canStopJog(RobotMode::ENABLE));
   EXPECT_FALSE(detail::canStartMotion(RobotMode::JOG));
   EXPECT_TRUE(detail::canStopJog(RobotMode::JOG));
+  EXPECT_FALSE(detail::canSendServoJ(RobotMode::JOG));
+}
+
+TEST(MG400Interface, AllowsServoJTargetsWhileEnabledOrRunning)
+{
+  EXPECT_TRUE(detail::canSendServoJ(RobotMode::ENABLE));
+  EXPECT_TRUE(detail::canSendServoJ(RobotMode::RUNNING));
+  EXPECT_FALSE(detail::canStartMotion(RobotMode::RUNNING));
+  EXPECT_FALSE(detail::canStopJog(RobotMode::RUNNING));
 }
 
 TEST(MG400Interface, OtherModesRejectAllMotionRequests)
 {
   const std::array modes = {
     RobotMode::INIT, RobotMode::BRAKE_OPEN, RobotMode::DISABLED, RobotMode::BACKDRIVE,
-    RobotMode::RUNNING, RobotMode::RECORDING, RobotMode::ERROR, RobotMode::PAUSE,
+    RobotMode::RECORDING, RobotMode::ERROR, RobotMode::PAUSE,
     RobotMode::INVALID, uint64_t{0},
   };
   for (const auto mode : modes) {
     EXPECT_FALSE(detail::canStartMotion(mode)) << mode;
     EXPECT_FALSE(detail::canStopJog(mode)) << mode;
+    EXPECT_FALSE(detail::canSendServoJ(mode)) << mode;
   }
 }
 

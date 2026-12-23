@@ -14,7 +14,10 @@
 
 #include "mg400_plugin/motion_api/servo_j.hpp"
 
+#include <exception>
 #include <functional>
+
+#include <mg400_common/kinematics.hpp>
 
 namespace mg400_plugin
 {
@@ -43,6 +46,13 @@ void ServoJ::configure(
   this->end_srv_ = rclcpp::create_service<EndSession>(
     this->node_base_if_, this->node_services_if_, "end_servo_j_session",
     std::bind(&ServoJ::onEndSession, this, _1, _2), qos, group);
+}
+
+void ServoJ::configureTopics(rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr node_topics_if)
+{
+  this->target_sub_ = rclcpp::create_subscription<Target>(
+    node_topics_if, "servo_j", rclcpp::QoS(1).best_effort(),
+    std::bind(&ServoJ::onTarget, this, std::placeholders::_1));
 }
 
 void ServoJ::onStartSession(
@@ -75,6 +85,34 @@ void ServoJ::onEndSession(
 
   res->success = this->mg400_interface_->releaseMotionAuthority(*this->authority_);
   this->authority_.reset();
+}
+
+void ServoJ::onTarget(const Target & target)
+{
+  if (!this->authority_ || target.id != this->authority_->id) {
+    return;
+  }
+
+  const auto & driver = *this->mg400_interface_;
+  if (!driver.isMotionAuthorityActive(*this->authority_) || !driver.canSendServoJ()) {
+    return;
+  }
+
+  const Eigen::Vector4d joints(target.joint_angles.data());
+  if (!mg400_common::kinematics::check_constraints(joints).allValid()) {
+    RCLCPP_WARN_THROTTLE(
+      this->node_logging_if_->get_logger(), *this->node_clock_if_->get_clock(), 1000,
+      "ServoJ target is outside the joint limits");
+    return;
+  }
+
+  try {
+    this->commander_->servoJ(target.joint_angles, target.t);
+  } catch (const std::exception & e) {
+    RCLCPP_ERROR_THROTTLE(
+      this->node_logging_if_->get_logger(), *this->node_clock_if_->get_clock(), 1000,
+      "Failed to send ServoJ target: %s", e.what());
+  }
 }
 }  // namespace mg400_plugin
 

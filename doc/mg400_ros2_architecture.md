@@ -97,8 +97,8 @@ the authority to the goal and returns `ACCEPT_AND_EXECUTE`.
 **A ServoJ session holds `SERVO_J` authority between service calls.**
 When the robot is in `ENABLE`, `start_servo_j_session` tries to acquire
 authority. On success, it returns the authority UUID in `id`. The client
-passes the same `id` to `end_servo_j_session`. A mismatched ID leaves
-the active session unchanged.
+uses the same `id` for each `servo_j` target and for `end_servo_j_session`.
+A mismatched ID leaves the active session unchanged.
 
 ### Identifying motion authority
 
@@ -201,4 +201,5 @@ prefix from class names.
 | `MovL`         | `mov_l`                 | Action  | Yes               |
 | `MovLIO`       | `mov_lio`               | Action  | Yes               |
 | `ServoJ`       | `start_servo_j_session` | Service | Yes               |
+| `ServoJ`       | `servo_j`               | Topic   | Yes               |
 | `ServoJ`       | `end_servo_j_session`   | Service | Yes               |

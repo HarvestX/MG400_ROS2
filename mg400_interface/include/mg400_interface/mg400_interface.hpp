@@ -68,6 +68,7 @@ public:
 
   bool canStartMotion(std::string * rejection_reason = nullptr) const;
   bool canStopJog(std::string * rejection_reason = nullptr) const;
+  bool canSendServoJ(std::string * rejection_reason = nullptr) const;
 
   MotionType getMotionType() const;
   std::optional<MotionAuthority> tryAcquireMotionAuthority(MotionType type);

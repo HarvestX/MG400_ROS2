@@ -121,6 +121,7 @@ CallbackReturn MG400Node::on_configure(const State & /*previous_state*/)
     this->get_node_clock_interface(),
     this->get_node_logging_interface(),
     this->get_node_services_interface(),
+    this->get_node_topics_interface(),
     this->get_node_waitables_interface(),
     this->interface_);
   this->dashboard_api_loader_->showPluginInfo(
@@ -136,6 +137,7 @@ CallbackReturn MG400Node::on_configure(const State & /*previous_state*/)
     this->get_node_clock_interface(),
     this->get_node_logging_interface(),
     this->get_node_services_interface(),
+    this->get_node_topics_interface(),
     this->get_node_waitables_interface(),
     this->interface_);
   this->motion_api_loader_->showPluginInfo(

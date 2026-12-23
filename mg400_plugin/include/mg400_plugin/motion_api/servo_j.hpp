@@ -15,6 +15,7 @@
 #ifndef MG400_PLUGIN__MOTION_API__SERVO_J_HPP_
 #define MG400_PLUGIN__MOTION_API__SERVO_J_HPP_
 
+#include <mg400_msgs/msg/servo_j.hpp>
 #include <mg400_msgs/srv/end_servo_j_session.hpp>
 #include <mg400_msgs/srv/start_servo_j_session.hpp>
 #include <mg400_plugin_base/api_plugin_base.hpp>
@@ -32,16 +33,20 @@ public:
     const rclcpp::node_interfaces::NodeServicesInterface::SharedPtr,
     const rclcpp::node_interfaces::NodeWaitablesInterface::SharedPtr,
     const mg400_interface::MG400Interface::SharedPtr) override;
+  void configureTopics(rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr) override;
 
 private:
+  using Target = mg400_msgs::msg::ServoJ;
   using StartSession = mg400_msgs::srv::StartServoJSession;
   using EndSession = mg400_msgs::srv::EndServoJSession;
 
   rclcpp::Service<StartSession>::SharedPtr start_srv_;
   rclcpp::Service<EndSession>::SharedPtr end_srv_;
+  rclcpp::Subscription<Target>::SharedPtr target_sub_;
 
   void onStartSession(const StartSession::Request::SharedPtr, StartSession::Response::SharedPtr);
   void onEndSession(const EndSession::Request::SharedPtr, EndSession::Response::SharedPtr);
+  void onTarget(const Target & target);
 };
 }  // namespace mg400_plugin
 

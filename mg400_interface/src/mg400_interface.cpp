@@ -148,6 +148,11 @@ bool MG400Interface::canStopJog(std::string * rejection_reason) const
   return checkMotion(*this, detail::canStopJog, rejection_reason);
 }
 
+bool MG400Interface::canSendServoJ(std::string * rejection_reason) const
+{
+  return checkMotion(*this, detail::canSendServoJ, rejection_reason);
+}
+
 MotionType MG400Interface::getMotionType() const
 {
   return this->motion_authority_manager_.getMotionType();
