@@ -13,7 +13,6 @@ set(msg_files
   msg/Arch.msg
   msg/CollisionLevel.msg
   msg/Command.msg
-  msg/ControlMode.msg
   msg/DIIndex.msg
   msg/DOIndex.msg
   msg/DOStatus.msg

@@ -17,7 +17,6 @@
 
 #include <string>
 #include <memory>
-#include <optional>
 
 #include "mg400_interface/tcp_interface/dashboard_tcp_interface.hpp"
 #include "mg400_interface/tcp_interface/motion_tcp_interface.hpp"
@@ -26,7 +25,6 @@
 #include "mg400_interface/commander/dashboard_commander.hpp"
 #include "mg400_interface/commander/motion_commander.hpp"
 
-#include "mg400_interface/control_mode_manager.hpp"
 #include "mg400_interface/error_msg_generator.hpp"
 
 #include <rclcpp/rclcpp.hpp>
@@ -39,7 +37,6 @@ class MG400Interface
 public:
   using UniquePtr = std::unique_ptr<MG400Interface>;
   using SharedPtr = std::shared_ptr<MG400Interface>;
-  using ControlSession = ControlModeManager::Session;
 
   DashboardCommander::SharedPtr dashboard_commander;
   MotionCommander::SharedPtr motion_commander;
@@ -50,7 +47,6 @@ public:
 
 private:
   const std::string IP;
-  ControlModeManager control_modes_;
 
   DashboardTcpInterface::UniquePtr dashboard_tcp_if_;
   MotionTcpInterface::UniquePtr motion_tcp_if_;
@@ -67,11 +63,6 @@ public:
 
   bool canStartMotion(std::string * rejection_reason = nullptr) const;
   bool canStopJog(std::string * rejection_reason = nullptr) const;
-
-  ControlMode getControlMode() const;
-  std::optional<ControlSession> tryStartControlSession(ControlMode mode);
-  bool isControlSessionActive(const ControlSession & session) const;
-  bool stopControlSession(const ControlSession & session);
 
 private:
   static const rclcpp::Logger getLogger() noexcept;

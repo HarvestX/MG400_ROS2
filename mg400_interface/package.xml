@@ -9,8 +9,6 @@
 
   <buildtool_depend>ament_cmake_auto</buildtool_depend>
 
-  <build_depend>boost</build_depend>
-
   <depend>ament_index_cpp</depend>
   <depend>eigen</depend>
   <depend>mg400_common</depend>
@@ -20,7 +18,6 @@
   <depend>sensor_msgs</depend>
   <depend>tf2_eigen</depend>
   <depend>tf2_geometry_msgs</depend>
-  <depend>unique_identifier_msgs</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

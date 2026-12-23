@@ -19,19 +19,16 @@
 
 #include <mg400_msgs/msg/robot_mode.hpp>
 
-#include "mg400_interface/control_mode_manager.hpp"
-
 namespace mg400_interface::detail
 {
-inline bool canStartMotion(uint64_t robot_mode, ControlMode control_mode) noexcept
+inline bool canStartMotion(uint64_t robot_mode) noexcept
 {
-  return robot_mode == mg400_msgs::msg::RobotMode::ENABLE && control_mode == ControlMode::DEFAULT;
+  return robot_mode == mg400_msgs::msg::RobotMode::ENABLE;
 }
 
-inline bool canStopJog(uint64_t robot_mode, ControlMode control_mode) noexcept
+inline bool canStopJog(uint64_t robot_mode) noexcept
 {
-  // A session can start during a jog. The client must still be able to stop it.
-  return robot_mode == mg400_msgs::msg::RobotMode::JOG || canStartMotion(robot_mode, control_mode);
+  return robot_mode == mg400_msgs::msg::RobotMode::JOG || canStartMotion(robot_mode);
 }
 }  // namespace mg400_interface::detail
 

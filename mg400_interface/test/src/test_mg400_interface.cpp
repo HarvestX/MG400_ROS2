@@ -32,7 +32,6 @@ TEST(MG400Interface, RejectsMotionWithoutFeedback)
   MG400Interface driver("127.0.0.1");
   EXPECT_FALSE(driver.canStartMotion());
   EXPECT_FALSE(driver.canStopJog());
-  EXPECT_FALSE(driver.tryStartControlSession(ControlMode::SERVO_J));
 
   ASSERT_TRUE(driver.configure());
   std::string reason;
@@ -42,20 +41,12 @@ TEST(MG400Interface, RejectsMotionWithoutFeedback)
   EXPECT_EQ(reason, "no realtime feedback");
 }
 
-TEST(MG400Interface, DefaultControlAllowsMotionOnlyWhenEnabled)
+TEST(MG400Interface, AllowsMotionWhenEnabledAndOnlyStopDuringJog)
 {
-  EXPECT_TRUE(detail::canStartMotion(RobotMode::ENABLE, ControlMode::DEFAULT));
-  EXPECT_TRUE(detail::canStopJog(RobotMode::ENABLE, ControlMode::DEFAULT));
-  EXPECT_FALSE(detail::canStartMotion(RobotMode::JOG, ControlMode::DEFAULT));
-  EXPECT_TRUE(detail::canStopJog(RobotMode::JOG, ControlMode::DEFAULT));
-}
-
-TEST(MG400Interface, ReservedControlOnlyAllowsStoppingAnActiveJog)
-{
-  EXPECT_FALSE(detail::canStartMotion(RobotMode::ENABLE, ControlMode::SERVO_J));
-  EXPECT_FALSE(detail::canStopJog(RobotMode::ENABLE, ControlMode::SERVO_J));
-  EXPECT_FALSE(detail::canStartMotion(RobotMode::JOG, ControlMode::SERVO_J));
-  EXPECT_TRUE(detail::canStopJog(RobotMode::JOG, ControlMode::SERVO_J));
+  EXPECT_TRUE(detail::canStartMotion(RobotMode::ENABLE));
+  EXPECT_TRUE(detail::canStopJog(RobotMode::ENABLE));
+  EXPECT_FALSE(detail::canStartMotion(RobotMode::JOG));
+  EXPECT_TRUE(detail::canStopJog(RobotMode::JOG));
 }
 
 TEST(MG400Interface, OtherModesRejectAllMotionRequests)
@@ -66,10 +57,8 @@ TEST(MG400Interface, OtherModesRejectAllMotionRequests)
     RobotMode::INVALID, uint64_t{0},
   };
   for (const auto mode : modes) {
-    for (const auto control : {ControlMode::DEFAULT, ControlMode::SERVO_J}) {
-      EXPECT_FALSE(detail::canStartMotion(mode, control)) << mode;
-      EXPECT_FALSE(detail::canStopJog(mode, control)) << mode;
-    }
+    EXPECT_FALSE(detail::canStartMotion(mode)) << mode;
+    EXPECT_FALSE(detail::canStopJog(mode)) << mode;
   }
 }
 

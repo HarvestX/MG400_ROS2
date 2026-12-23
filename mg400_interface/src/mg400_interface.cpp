@@ -21,7 +21,7 @@ namespace mg400_interface
 namespace
 {
 bool checkMotion(
-  const MG400Interface & driver, bool (* allowed)(uint64_t, ControlMode) noexcept,
+  const MG400Interface & driver, bool (* allowed)(uint64_t) noexcept,
   std::string * rejection_reason)
 {
   uint64_t robot_mode;
@@ -32,13 +32,11 @@ bool checkMotion(
     return false;
   }
 
-  const auto control_mode = driver.getControlMode();
-  if (allowed(robot_mode, control_mode)) {
+  if (allowed(robot_mode)) {
     return true;
   }
   if (rejection_reason) {
-    *rejection_reason = "robot_mode=" + std::to_string(robot_mode) +
-      ", control_mode=" + std::to_string(static_cast<unsigned int>(control_mode));
+    *rejection_reason = "robot_mode=" + std::to_string(robot_mode);
   }
   return false;
 }
@@ -121,7 +119,6 @@ bool MG400Interface::deactivate()
   discnt_dashboard_tcp_if_.join();
   discnt_realtime_tcp_if_.join();
   discnt_motion_tcp_if_.join();
-  this->control_modes_.forceStopSession();
 
   return true;
 }
@@ -143,30 +140,6 @@ bool MG400Interface::canStartMotion(std::string * rejection_reason) const
 bool MG400Interface::canStopJog(std::string * rejection_reason) const
 {
   return checkMotion(*this, detail::canStopJog, rejection_reason);
-}
-
-ControlMode MG400Interface::getControlMode() const
-{
-  return this->control_modes_.getControlMode();
-}
-
-std::optional<MG400Interface::ControlSession> MG400Interface::tryStartControlSession(
-  ControlMode mode)
-{
-  if (!this->ok()) {
-    return std::nullopt;
-  }
-  return this->control_modes_.tryStartSession(mode);
-}
-
-bool MG400Interface::isControlSessionActive(const ControlSession & session) const
-{
-  return this->control_modes_.isSessionActive(session);
-}
-
-bool MG400Interface::stopControlSession(const ControlSession & session)
-{
-  return this->control_modes_.stopSession(session);
 }
 
 const rclcpp::Logger MG400Interface::getLogger() noexcept
