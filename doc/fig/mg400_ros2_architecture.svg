@@ -38,7 +38,7 @@
     <text x="32" y="458">MG400Interface</text>
     <text x="32" y="697" fill="#fff">MG400 Firmware</text>
     <path d="M32 476 H220" stroke="#b7cad9" stroke-width="1.6"/>
-    <text x="32" y="508" fill="#355573" font-size="18">ControlModeManager</text>
+    <text x="32" y="508" fill="#355573" font-size="16">MotionAuthorityManager</text>
   </g>
 
   <!-- ROS endpoints and the plugins that provide them. -->

@@ -23,9 +23,10 @@ Dobot MG400 ROS2 Repository.
 
 ## Documents
 
-| Document                                                        | Description                                                           |
-| --------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [Robot Mode and Control Mode](./doc/robot_and_control_modes.md) | How MG400 robot modes and ROS2 control modes change during operation. |
+| Document                                                     | Description                                                      |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [MG400_ROS 2 Architecture](./doc/mg400_ros2_architecture.md) | Driver components, communication, motion authority, and plugins. |
+| [MG400 Specifications](./doc/mg400_specifications.md)        | TCP/IP ports, robot modes, coordinates, motion, and I/O.         |
 
 ## Install
 
