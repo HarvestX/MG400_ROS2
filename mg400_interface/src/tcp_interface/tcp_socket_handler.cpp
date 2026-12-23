@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstring>
 
 namespace mg400_interface
 {
@@ -113,7 +114,11 @@ void TcpSocketHandler::send(const void * buf, uint32_t len)
     throw TcpSocketException("tcp is disconnected");
   }
 
-  RCLCPP_INFO(kLogger, "send : %s", (const char *)buf);
+  if (len >= 6 && std::memcmp(buf, "ServoJ", 6) == 0) {
+    RCLCPP_DEBUG(kLogger, "send : %s", static_cast<const char *>(buf));
+  } else {
+    RCLCPP_INFO(kLogger, "send : %s", static_cast<const char *>(buf));
+  }
 
   const auto * tmp = (const uint8_t *)buf;
   while (len) {

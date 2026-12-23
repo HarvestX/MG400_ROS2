@@ -1,0 +1,4 @@
+# Motion authority ID returned by AcquireServoJAuthority.
+unique_identifier_msgs/UUID id
+---
+bool success

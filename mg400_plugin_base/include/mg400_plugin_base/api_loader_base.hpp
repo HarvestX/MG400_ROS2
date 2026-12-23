@@ -66,6 +66,7 @@ public:
     const rclcpp::node_interfaces::NodeClockInterface::SharedPtr node_clock_if,
     const rclcpp::node_interfaces::NodeLoggingInterface::SharedPtr node_logging_if,
     const rclcpp::node_interfaces::NodeServicesInterface::SharedPtr node_services_if,
+    const rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr node_topics_if,
     const rclcpp::node_interfaces::NodeWaitablesInterface::SharedPtr node_waitable_if,
     mg400_interface::MG400Interface::SharedPtr mg400_if)
   {
@@ -73,6 +74,7 @@ public:
       it.second->configure(
         commander, node_base_if, node_clock_if,
         node_logging_if, node_services_if, node_waitable_if, mg400_if);
+      it.second->configureTopics(node_topics_if);
     }
   }
 

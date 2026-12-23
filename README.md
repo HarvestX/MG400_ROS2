@@ -4,21 +4,29 @@
 
 Dobot MG400 ROS2 Repository.
 
-![Image](./media/display.png)
+<p align="center">
+  <img src="./media/display.png" width="70%">
+</p>
 
 ## Repository Status
 
-| ROS2 Distro | Branch | Build status |
-| --- | --- | --- |
-| **humble** | [`humble`](https://github.com/HarvestX/MG400_ROS2/tree/humble) | [![ci_humble](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml/badge.svg?branch=humble)](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml)
-
+| ROS2 Distro | Branch                                                         | Build status                                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **humble**  | [`humble`](https://github.com/HarvestX/MG400_ROS2/tree/humble) | [![ci_humble](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml/badge.svg?branch=humble)](https://github.com/HarvestX/MG400_ROS2/actions/workflows/ci_humble.yml) |
 
 ## Requirements
 
-- ROS 2
-  - Ubuntu22 : [Humble Hawksbill](https://docs.ros.org/en/humble/Installation.html)
+- ROS2
+  - Ubuntu 22.04 : [Humble Hawksbill](https://docs.ros.org/en/humble/Installation.html)
 - MG400
-  - [Firmware version 1.5.6.0](https://forum.dobot.cc/t/the-mg400-and-m1-pro-1-5-6-0-controller-versions-are-released/5923/2)
+  - Firmware version >= 1.7
+
+## Documents
+
+| Document                                                     | Description                                                      |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [MG400_ROS 2 Architecture](./doc/mg400_ros2_architecture.md) | Driver components, communication, motion authority, and plugins. |
+| [MG400 Specifications](./doc/mg400_specifications.md)        | TCP/IP ports, robot modes, coordinates, motion, and I/O.         |
 
 ## Install
 

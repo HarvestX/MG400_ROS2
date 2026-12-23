@@ -16,6 +16,8 @@
 
 #include <algorithm>
 
+#include <rcpputils/scope_exit.hpp>
+
 namespace mg400_plugin
 {
 
@@ -60,18 +62,7 @@ void CommandQueue::configure(
 rclcpp_action::GoalResponse CommandQueue::handle_goal(
   const rclcpp_action::GoalUUID & /*uuid*/, ActionT::Goal::ConstSharedPtr goal)
 {
-  if (!this->mg400_interface_->ok()) {
-    RCLCPP_ERROR(
-      this->node_logging_if_->get_logger(), "MG400 is not connected");
-    return rclcpp_action::GoalResponse::REJECT;
-  }
-
-  using RobotMode = mg400_msgs::msg::RobotMode;
-  if (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::ENABLE)) {
-    uint64_t mode;
-    this->mg400_interface_->realtime_tcp_interface->getRobotMode(mode);
-    RCLCPP_ERROR(
-      this->node_logging_if_->get_logger(), "Robot mode is not enabled: mode is %ld", mode);
+  if (!this->isMotionCommandReady("CommandQueue")) {
     return rclcpp_action::GoalResponse::REJECT;
   }
 
@@ -81,6 +72,16 @@ rclcpp_action::GoalResponse CommandQueue::handle_goal(
     return rclcpp_action::GoalResponse::REJECT;
   }
 
+  std::lock_guard<std::mutex> lock(this->authority_mutex_);
+  if (this->authority_) {
+    return rclcpp_action::GoalResponse::REJECT;
+  }
+  this->authority_ =
+    this->mg400_interface_->tryAcquireMotionAuthority(mg400_interface::MotionType::MOVE);
+  if (!this->authority_) {
+    this->logMotionRejection("CommandQueue", "motion authority unavailable");
+    return rclcpp_action::GoalResponse::REJECT;
+  }
   return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
 }
 
@@ -103,6 +104,13 @@ void CommandQueue::handle_accepted(
 
 void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
 {
+  auto release_authority = rcpputils::make_scope_exit(
+    [this]() {
+      std::lock_guard<std::mutex> lock(this->authority_mutex_);
+      this->mg400_interface_->releaseMotionAuthority(*this->authority_);
+      this->authority_.reset();
+    });
+
   rclcpp::Rate control_freq(10);  // Hz
 
   const auto & goal = goal_handle->get_goal();
@@ -110,6 +118,11 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
   auto feedback = std::make_shared<ActionT::Feedback>();
   auto result = std::make_shared<ActionT::Result>();
   result->result = false;
+
+  if (!this->isMotionCommandReady("CommandQueue")) {
+    goal_handle->abort(result);
+    return;
+  }
 
   const auto update_pose_and_angles =
     [&](geometry_msgs::msg::PoseStamped & pose, std::array<double, 4> & angles) -> void
@@ -291,6 +304,11 @@ void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
     batch_start < goal->commands.size();
     batch_start += enable_sync_every)
   {
+    if (!this->isMotionCommandReady("CommandQueue")) {
+      goal_handle->abort(result);
+      return;
+    }
+
     const size_t batch_end = std::min(batch_start + enable_sync_every, goal->commands.size());
     const int sent_in_batch = this->sendCommand(goal->commands, batch_start, batch_end);
     sent_command_count += sent_in_batch;

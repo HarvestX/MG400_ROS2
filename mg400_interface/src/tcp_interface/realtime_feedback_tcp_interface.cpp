@@ -14,13 +14,13 @@
 
 
 #include "mg400_interface/tcp_interface/realtime_feedback_tcp_interface.hpp"
+#include "mg400_interface/command_utils.hpp"
 
 namespace mg400_interface
 {
 RealtimeFeedbackTcpInterface::RealtimeFeedbackTcpInterface(
   const std::string & ip, const std::string & prefix)
-: frame_id_prefix(prefix),
-  current_joints_{}, rt_data_{}
+: frame_id_prefix(prefix)
 {
   this->is_running_ = false;
   this->tcp_socket_ = std::make_shared<TcpSocketHandler>(ip, this->PORT_);
@@ -36,6 +36,7 @@ RealtimeFeedbackTcpInterface::~RealtimeFeedbackTcpInterface()
 void RealtimeFeedbackTcpInterface::init() noexcept
 {
   try {
+    this->clearFeedback();
     this->is_running_ = true;
     this->thread_ = std::make_unique<std::thread>(&RealtimeFeedbackTcpInterface::recvData, this);
   } catch (const TcpSocketException & err) {
@@ -61,14 +62,27 @@ bool RealtimeFeedbackTcpInterface::isActive()
 
 void RealtimeFeedbackTcpInterface::getCurrentJointStates(std::array<double, 4> & joints)
 {
-  std::lock_guard<std::mutex> lock_current_joints(this->mutex_current_joints_);
+  std::lock_guard<std::mutex> lock(this->mutex_rt_data_);
   joints = this->current_joints_;
+}
+
+bool RealtimeFeedbackTcpInterface::getCurrentJointStates(
+  std::array<double, 4> & joints, std::chrono::system_clock::time_point & received_at)
+{
+  std::lock_guard<std::mutex> lock(this->mutex_rt_data_);
+  if (!this->rt_data_) {
+    return false;
+  }
+  joints = this->current_joints_;
+  received_at = this->joint_stamp_;
+  return true;
 }
 
 void RealtimeFeedbackTcpInterface::getCurrentEndPose(Pose & pose)
 {
-  std::lock_guard<std::mutex> lock_current_joints(this->mutex_current_joints_);
-  JointHandler::getEndPose(this->current_joints_, pose);
+  std::array<double, 4> joints;
+  this->getCurrentJointStates(joints);
+  JointHandler::getEndPose(joints, pose);
 }
 
 bool RealtimeFeedbackTcpInterface::getExternalForce(std::array<double, 6> & force)
@@ -113,10 +127,18 @@ bool RealtimeFeedbackTcpInterface::isRobotMode(const uint64_t & expected_mode)
   }
 }
 
+void RealtimeFeedbackTcpInterface::clearFeedback()
+{
+  std::lock_guard<std::mutex> lock(this->mutex_rt_data_);
+  this->rt_data_.reset();
+  this->has_external_force_ = false;
+}
+
 void RealtimeFeedbackTcpInterface::disConnect()
 {
   this->is_running_ = false;
-  if (this->thread_->joinable()) {
+  this->clearFeedback();
+  if (this->thread_ && this->thread_->joinable()) {
     this->thread_->join();
   }
   this->tcp_socket_->disConnect();
@@ -147,41 +169,41 @@ void RealtimeFeedbackTcpInterface::recvData()
       if (!this->tcp_socket_->recv(recvd_data.get(), sizeof(RealTimeData), 1s)) {
         // Error: Data take timeout
         RCLCPP_WARN(this->getLogger(), "Tcp recv timeout");
-        std::lock_guard<std::mutex> lock_rt_data(this->mutex_rt_data_);
-        this->rt_data_ = nullptr;
+        this->clearFeedback();
         continue;
       }
 
+      const auto joint_stamp = std::chrono::system_clock::now();
       if (recvd_data->len != sizeof(RealTimeData)) {
         // Error: Invalid size
-        std::lock_guard<std::mutex> lock_rt_data(this->mutex_rt_data_);
-        this->rt_data_ = nullptr;
+        this->clearFeedback();
         continue;
-      } else {
-        // Success
-        std::lock_guard<std::mutex> lock_rt_data(this->mutex_rt_data_);
-        this->rt_data_ = std::move(recvd_data);
-
-        // Estimate only while EnableStatus is ON. Keep publishing zero while
-        // OFF, preserving the existing topic and service behavior.
-        if (this->use_estimated_external_force_ && this->estimator_) {
-          if (this->rt_data_->enable_status == 0) {
-            this->external_force_.fill(0.0);
-            this->has_external_force_ = true;
-          } else if (this->estimator_->update(*this->rt_data_)) {
-            this->external_force_ = this->estimator_->getEstimatedExternalForce();
-            this->has_external_force_ = true;
-          }
-        }
       }
 
-      std::lock_guard<std::mutex> lock_current_joints(this->mutex_current_joints_);
       std::lock_guard<std::mutex> lock_rt_data(this->mutex_rt_data_);
-      for (uint64_t i = 0; i < this->current_joints_.size(); ++i) {
+      if (!this->is_running_) {
+        break;
+      }
+      this->rt_data_ = std::move(recvd_data);
+      this->joint_stamp_ = joint_stamp;
+      for (size_t i = 0; i < this->current_joints_.size(); ++i) {
         this->current_joints_[i] = this->rt_data_->q_actual[i] * TO_RADIAN;
+      }
+
+      // Estimate only while EnableStatus is ON. Keep publishing zero while
+      // OFF, preserving the existing topic and service behavior.
+      if (this->use_estimated_external_force_ && this->estimator_) {
+        if (this->rt_data_->enable_status == 0) {
+          this->external_force_.fill(0.0);
+          this->has_external_force_ = true;
+        } else if (this->estimator_->update(*this->rt_data_)) {
+          this->external_force_ = this->estimator_->getEstimatedExternalForce();
+          this->has_external_force_ = true;
+        }
       }
     } catch (const TcpSocketException & err) {
       this->tcp_socket_->disConnect();
+      this->clearFeedback();
       RCLCPP_ERROR(this->getLogger(), "Tcp recv error: %s", err.what());
       return;
     }

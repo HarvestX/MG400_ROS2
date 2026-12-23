@@ -21,17 +21,19 @@ set(msg_files
   msg/IDArray.msg
   msg/JointCurrents.msg
   msg/JointMovJ.msg
+  msg/MotionAuthorityState.msg
   msg/MovJ.msg
   msg/MovJIO.msg
   msg/MovL.msg
   msg/MovLIO.msg
   msg/MoveJog.msg
   msg/RobotMode.msg
+  msg/ServoJ.msg
   msg/Tool.msg
   msg/ToolDIIndex.msg
   msg/ToolDOIndex.msg
   msg/User.msg)
-file(GLOB srv_files RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} srv/*.srv)
+file(GLOB srv_files CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} srv/*.srv)
 file(GLOB action_files RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} action/*.action)
 
 rosidl_generate_interfaces(

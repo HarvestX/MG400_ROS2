@@ -17,6 +17,8 @@
 
 #include <string>
 #include <memory>
+#include <mutex>
+#include <optional>
 
 #include "mg400_interface/tcp_interface/dashboard_tcp_interface.hpp"
 #include "mg400_interface/tcp_interface/motion_tcp_interface.hpp"
@@ -25,8 +27,8 @@
 #include "mg400_interface/commander/dashboard_commander.hpp"
 #include "mg400_interface/commander/motion_commander.hpp"
 
-#include "mg400_interface/joint_handler.hpp"
 #include "mg400_interface/error_msg_generator.hpp"
+#include "mg400_interface/motion_authority_manager.hpp"
 
 #include <rclcpp/rclcpp.hpp>
 
@@ -48,6 +50,8 @@ public:
 
 private:
   const std::string IP;
+  std::mutex lifecycle_mutex_;
+  MotionAuthorityManager motion_authority_manager_;
 
   DashboardTcpInterface::UniquePtr dashboard_tcp_if_;
   MotionTcpInterface::UniquePtr motion_tcp_if_;
@@ -60,11 +64,20 @@ public:
 
   bool activate();
   bool deactivate();
-  bool ok();
+  bool ok() const;
+
+  bool canStartMotion(std::string * rejection_reason = nullptr) const;
+  bool canStopJog(std::string * rejection_reason = nullptr) const;
+  bool canSendServoJ(std::string * rejection_reason = nullptr) const;
+
+  MotionType getMotionType() const;
+  std::optional<MotionAuthority> tryAcquireMotionAuthority(MotionType type);
+  bool isMotionAuthorityActive(const MotionAuthority & authority) const;
+  bool releaseMotionAuthority(const MotionAuthority & authority);
 
 private:
   static const rclcpp::Logger getLogger() noexcept;
-  bool isConnected();
+  bool isConnected() const;
 };
 }  // namespace mg400_interface
 #endif

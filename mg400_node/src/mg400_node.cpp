@@ -101,7 +101,7 @@ CallbackReturn MG400Node::on_configure(const State & /*previous_state*/)
   this->mg400_connected_pub_ =
     this->create_publisher<std_msgs::msg::Bool>(
     "mg400_connected", rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local());
-  this->mg400_connected_pub_->publish(std_msgs::msg::Bool().set__data(false));
+  this->publishConnectionStatus(false);
 
   this->ip_address_ = this->get_parameter("ip_address").as_string();
   this->interface_ =
@@ -121,6 +121,7 @@ CallbackReturn MG400Node::on_configure(const State & /*previous_state*/)
     this->get_node_clock_interface(),
     this->get_node_logging_interface(),
     this->get_node_services_interface(),
+    this->get_node_topics_interface(),
     this->get_node_waitables_interface(),
     this->interface_);
   this->dashboard_api_loader_->showPluginInfo(
@@ -136,6 +137,7 @@ CallbackReturn MG400Node::on_configure(const State & /*previous_state*/)
     this->get_node_clock_interface(),
     this->get_node_logging_interface(),
     this->get_node_services_interface(),
+    this->get_node_topics_interface(),
     this->get_node_waitables_interface(),
     this->interface_);
   this->motion_api_loader_->showPluginInfo(
@@ -143,16 +145,24 @@ CallbackReturn MG400Node::on_configure(const State & /*previous_state*/)
 
   this->joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>(
     "joint_states", rclcpp::SystemDefaultsQoS());
+
   if (this->get_parameter("publish_end_pose").as_bool()) {
     this->end_pose_pub_ = this->create_publisher<geometry_msgs::msg::PoseStamped>(
       "end_pose", rclcpp::SensorDataQoS());
   }
+
   if (this->get_parameter("publish_joint_currents").as_bool()) {
     this->joint_currents_pub_ = this->create_publisher<mg400_msgs::msg::JointCurrents>(
       "joint_currents", rclcpp::SensorDataQoS());
   }
+
   this->robot_mode_pub_ = this->create_publisher<mg400_msgs::msg::RobotMode>(
     "robot_mode", rclcpp::SensorDataQoS());
+
+  this->motion_authority_pub_ = this->create_publisher<mg400_msgs::msg::MotionAuthorityState>(
+    "motion_authority", rclcpp::QoS(1).reliable().transient_local());
+  this->publishMotionAuthority();
+
   this->error_id_pub_ = this->create_publisher<mg400_msgs::msg::ErrorID>(
     "error_id", rclcpp::QoS(rclcpp::KeepLast(1)).reliable().durability_volatile());
 
@@ -196,17 +206,18 @@ CallbackReturn MG400Node::on_activate(const State & /*previous_state*/)
   this->connection_interrupted_ = false;
 
   RCLCPP_INFO(this->get_logger(), "Connected to MG400 at %s", this->ip_address_.c_str());
-  this->mg400_connected_pub_->publish(std_msgs::msg::Bool().set__data(true));
+  this->publishConnectionStatus(true);
   return CallbackReturn::SUCCESS;
 }
 
 CallbackReturn MG400Node::on_deactivate(const State & /*previous_state*/)
 {
   RCLCPP_WARN(this->get_logger(), "Disconnected from MG400 at %s", this->ip_address_.c_str());
-  this->mg400_connected_pub_->publish(std_msgs::msg::Bool().set__data(false));
+  this->publishConnectionStatus(false);
 
   this->cancelTimer();
   this->interface_->deactivate();
+  this->publishMotionAuthority();
 
   if (this->get_parameter("auto_connect").as_bool() && this->connection_interrupted_) {
     RCLCPP_INFO(this->get_logger(), "Try reconnecting in 5 seconds ...");
@@ -225,6 +236,7 @@ CallbackReturn MG400Node::on_cleanup(const State & /*previous_state*/)
   this->end_pose_pub_.reset();
   this->joint_currents_pub_.reset();
   this->robot_mode_pub_.reset();
+  this->motion_authority_pub_.reset();
   this->error_id_pub_.reset();
   this->external_force_pub_.reset();
   this->external_force_estimator_.reset();
@@ -242,6 +254,7 @@ CallbackReturn MG400Node::on_shutdown(const State & /*previous_state*/)
   this->end_pose_pub_.reset();
   this->joint_currents_pub_.reset();
   this->robot_mode_pub_.reset();
+  this->motion_authority_pub_.reset();
   this->error_id_pub_.reset();
   this->external_force_pub_.reset();
   this->external_force_estimator_.reset();
@@ -260,6 +273,7 @@ CallbackReturn MG400Node::on_error(const State & /*previous_state*/)
   this->end_pose_pub_.reset();
   this->joint_currents_pub_.reset();
   this->robot_mode_pub_.reset();
+  this->motion_authority_pub_.reset();
   this->error_id_pub_.reset();
   this->external_force_pub_.reset();
   this->external_force_estimator_.reset();
@@ -269,21 +283,26 @@ CallbackReturn MG400Node::on_error(const State & /*previous_state*/)
   return CallbackReturn::SUCCESS;
 }
 
-void MG400Node::onJointStateTimer()
+void MG400Node::publishJointState()
 {
   if (!this->interface_->ok()) {
     return;
   }
 
-  std::array<double, 4> joint_states;
-  this->interface_->realtime_tcp_interface->getCurrentJointStates(joint_states);
-  auto joint_state = mg400_interface::JointHandler::getJointState(
-    joint_states, this->interface_->realtime_tcp_interface->frame_id_prefix);
-  joint_state->header.stamp = this->now();
-  this->joint_state_pub_->publish(std::move(joint_state));
+  std::array<double, 4> joints;
+  std::chrono::system_clock::time_point received_at;
+  if (!this->interface_->realtime_tcp_interface->getCurrentJointStates(joints, received_at)) {
+    return;
+  }
+  auto msg = mg400_interface::JointHandler::getJointState(
+    joints, this->interface_->realtime_tcp_interface->frame_id_prefix);
+  const auto stamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+    received_at.time_since_epoch());
+  msg->header.stamp = rclcpp::Time(stamp.count(), RCL_SYSTEM_TIME);
+  this->joint_state_pub_->publish(std::move(msg));
 }
 
-void MG400Node::onEndPoseTimer()
+void MG400Node::publishEndPose()
 {
   if (!this->end_pose_pub_ || !this->interface_->ok()) {
     return;
@@ -297,7 +316,7 @@ void MG400Node::onEndPoseTimer()
   this->end_pose_pub_->publish(pose);
 }
 
-void MG400Node::onJointCurrentsTimer()
+void MG400Node::publishJointCurrents()
 {
   if (!this->joint_currents_pub_ || !this->interface_->ok()) {
     return;
@@ -320,21 +339,34 @@ void MG400Node::onJointCurrentsTimer()
   this->joint_currents_pub_->publish(currents);
 }
 
-void MG400Node::onRobotModeTimer()
+void MG400Node::publishRobotMode()
 {
   if (!this->interface_->ok()) {
     return;
   }
 
   auto msg = std::make_unique<mg400_msgs::msg::RobotMode>();
-  uint64_t mode;
-  if (this->interface_->realtime_tcp_interface->getRobotMode(mode)) {
-    msg->robot_mode = mode;
+  if (this->interface_->realtime_tcp_interface->getRobotMode(msg->robot_mode)) {
     this->robot_mode_pub_->publish(std::move(msg));
   }
 }
 
-void MG400Node::onExternalForceTimer()
+void MG400Node::publishMotionAuthority()
+{
+  using mg400_interface::MotionType;
+  using Msg = mg400_msgs::msg::MotionAuthorityState;
+  static_assert(static_cast<uint8_t>(MotionType::NONE) == Msg::NONE);
+  static_assert(static_cast<uint8_t>(MotionType::MOVE) == Msg::MOVE);
+  static_assert(static_cast<uint8_t>(MotionType::JOG) == Msg::JOG);
+  static_assert(static_cast<uint8_t>(MotionType::SERVO_J) == Msg::SERVO_J);
+
+  Msg msg;
+  msg.type = static_cast<uint8_t>(this->interface_->getMotionType());
+  msg.occupied = msg.type != Msg::NONE;
+  this->motion_authority_pub_->publish(msg);
+}
+
+void MG400Node::publishExternalForce()
 {
   if (!this->interface_->ok()) {
     return;
@@ -356,7 +388,7 @@ void MG400Node::onExternalForceTimer()
   this->external_force_pub_->publish(std::move(msg));
 }
 
-void MG400Node::onErrorTimer()
+void MG400Node::publishErrorId()
 {
   // Read each cycle so automatic error polling can be toggled at runtime.
   if (!this->get_parameter("publish_error_id").as_bool()) {
@@ -415,7 +447,14 @@ void MG400Node::onErrorTimer()
   }
 }
 
-void MG400Node::onInterfaceCheckTimer()
+void MG400Node::publishConnectionStatus(bool connected)
+{
+  std_msgs::msg::Bool msg;
+  msg.data = connected;
+  this->mg400_connected_pub_->publish(msg);
+}
+
+void MG400Node::checkConnection()
 {
   if (!this->interface_->ok()) {
     RCLCPP_ERROR(this->get_logger(), "Connection to MG400 was interrupted");
@@ -427,24 +466,26 @@ void MG400Node::onInterfaceCheckTimer()
 void MG400Node::runTimer()
 {
   this->joint_state_timer_ = this->create_wall_timer(
-    10ms, std::bind(&MG400Node::onJointStateTimer, this));
+    10ms, std::bind(&MG400Node::publishJointState, this));
   if (this->end_pose_pub_) {
     this->end_pose_timer_ = this->create_wall_timer(
-      10ms, std::bind(&MG400Node::onEndPoseTimer, this));
+      10ms, std::bind(&MG400Node::publishEndPose, this));
   }
   if (this->joint_currents_pub_) {
     this->joint_currents_timer_ = this->create_wall_timer(
-      10ms, std::bind(&MG400Node::onJointCurrentsTimer, this));
+      10ms, std::bind(&MG400Node::publishJointCurrents, this));
   }
   this->robot_mode_timer_ = this->create_wall_timer(
-    100ms, std::bind(&MG400Node::onRobotModeTimer, this));
+    100ms, std::bind(&MG400Node::publishRobotMode, this));
+  this->motion_authority_timer_ = this->create_wall_timer(
+    100ms, std::bind(&MG400Node::publishMotionAuthority, this));
   this->error_timer_ = this->create_wall_timer(
-    500ms, std::bind(&MG400Node::onErrorTimer, this));
+    500ms, std::bind(&MG400Node::publishErrorId, this));
   this->interface_check_timer_ = this->create_wall_timer(
-    100ms, std::bind(&MG400Node::onInterfaceCheckTimer, this));
+    100ms, std::bind(&MG400Node::checkConnection, this));
   if (this->external_force_estimator_enabled_) {
     this->external_force_timer_ = this->create_wall_timer(
-      20ms, std::bind(&MG400Node::onExternalForceTimer, this));
+      20ms, std::bind(&MG400Node::publishExternalForce, this));
   }
 }
 
@@ -454,6 +495,7 @@ void MG400Node::cancelTimer()
   this->end_pose_timer_.reset();
   this->joint_currents_timer_.reset();
   this->robot_mode_timer_.reset();
+  this->motion_authority_timer_.reset();
   this->error_timer_.reset();
   this->interface_check_timer_.reset();
   this->external_force_timer_.reset();

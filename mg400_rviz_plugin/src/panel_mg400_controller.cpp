@@ -21,6 +21,7 @@
 
 #include <mg400_common/kinematics.hpp>
 #include <mg400_common/mg400_ik_util.hpp>
+#include <mg400_interface/command_utils.hpp>
 #include <mg400_interface/joint_handler.hpp>
 #include <rviz_common/display_context.hpp>
 #include <tf2/utils.h>

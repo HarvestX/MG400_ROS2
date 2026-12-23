@@ -13,9 +13,34 @@
 // limitations under the License.
 
 #include "mg400_interface/mg400_interface.hpp"
+#include "motion_conditions.hpp"
 
 namespace mg400_interface
 {
+
+namespace
+{
+bool checkMotion(
+  const MG400Interface & driver, bool (* allowed)(uint64_t) noexcept,
+  std::string * rejection_reason)
+{
+  uint64_t robot_mode;
+  if (!driver.ok() || !driver.realtime_tcp_interface->getRobotMode(robot_mode)) {
+    if (rejection_reason) {
+      *rejection_reason = "no realtime feedback";
+    }
+    return false;
+  }
+
+  if (allowed(robot_mode)) {
+    return true;
+  }
+  if (rejection_reason) {
+    *rejection_reason = "robot_mode=" + std::to_string(robot_mode);
+  }
+  return false;
+}
+}  // namespace
 
 MG400Interface::MG400Interface(const std::string & ip_address)
 : IP(ip_address)
@@ -24,6 +49,9 @@ MG400Interface::MG400Interface(const std::string & ip_address)
 
 bool MG400Interface::configure(const std::string & frame_id_prefix)
 {
+  std::lock_guard<std::mutex> lock(this->lifecycle_mutex_);
+  this->motion_authority_manager_.forceRelease();
+
   this->dashboard_tcp_if_ = std::make_unique<DashboardTcpInterface>(this->IP);
   this->motion_tcp_if_ = std::make_unique<MotionTcpInterface>(this->IP);
   this->realtime_tcp_interface = std::make_shared<RealtimeFeedbackTcpInterface>(
@@ -87,6 +115,9 @@ bool MG400Interface::activate()
 
 bool MG400Interface::deactivate()
 {
+  std::lock_guard<std::mutex> lock(this->lifecycle_mutex_);
+  this->motion_authority_manager_.forceRelease();
+
   // disconnect each interface in parallel because it takes time sometimes.
   std::thread discnt_dashboard_tcp_if_([this]() {this->dashboard_tcp_if_->disConnect();});
   std::thread discnt_realtime_tcp_if_([this]() {this->realtime_tcp_interface->disConnect();});
@@ -98,7 +129,7 @@ bool MG400Interface::deactivate()
   return true;
 }
 
-bool MG400Interface::ok()
+bool MG400Interface::ok() const
 {
   // When MG400 is being initialized when booting up, realtime tcp interface
   // will be connected but not active yet.
@@ -107,14 +138,55 @@ bool MG400Interface::ok()
          this->realtime_tcp_interface->isActive();
 }
 
+bool MG400Interface::canStartMotion(std::string * rejection_reason) const
+{
+  return checkMotion(*this, detail::canStartMotion, rejection_reason);
+}
+
+bool MG400Interface::canStopJog(std::string * rejection_reason) const
+{
+  return checkMotion(*this, detail::canStopJog, rejection_reason);
+}
+
+bool MG400Interface::canSendServoJ(std::string * rejection_reason) const
+{
+  return checkMotion(*this, detail::canSendServoJ, rejection_reason);
+}
+
+MotionType MG400Interface::getMotionType() const
+{
+  return this->motion_authority_manager_.getMotionType();
+}
+
+std::optional<MotionAuthority> MG400Interface::tryAcquireMotionAuthority(MotionType type)
+{
+  // Do not grant authority while the TCP connections are being replaced or closed.
+  std::unique_lock<std::mutex> lock(this->lifecycle_mutex_, std::try_to_lock);
+  if (!lock || !this->ok()) {
+    return std::nullopt;
+  }
+  return this->motion_authority_manager_.tryAcquire(type);
+}
+
+bool MG400Interface::isMotionAuthorityActive(const MotionAuthority & authority) const
+{
+  return this->motion_authority_manager_.isActive(authority);
+}
+
+bool MG400Interface::releaseMotionAuthority(const MotionAuthority & authority)
+{
+  return this->motion_authority_manager_.release(authority);
+}
+
 const rclcpp::Logger MG400Interface::getLogger() noexcept
 {
   return rclcpp::get_logger("MG400Interface");
 }
 
-bool MG400Interface::isConnected()
+bool MG400Interface::isConnected() const
 {
-  return this->dashboard_tcp_if_->isConnected() &&
+  return this->dashboard_tcp_if_ && this->realtime_tcp_interface && this->motion_tcp_if_ &&
+         this->dashboard_tcp_if_->isConnected() &&
          this->realtime_tcp_interface->isConnected() &&
          this->motion_tcp_if_->isConnected();
 }

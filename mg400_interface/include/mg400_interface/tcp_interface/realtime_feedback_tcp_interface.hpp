@@ -16,8 +16,10 @@
 #define __MG400_INTERFACE_TCP_INTERFACE_REALTIME_FEEDBACK_TCP_INTERFACE_HPP__
 
 
-#include <string>
+#include <array>
+#include <chrono>
 #include <memory>
+#include <string>
 
 #include <geometry_msgs/msg/pose.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -43,9 +45,9 @@ private:
   using Pose = geometry_msgs::msg::Pose;
   const uint16_t PORT_ = 30004;
 
-  std::mutex mutex_current_joints_;
   std::mutex mutex_rt_data_;
-  std::array<double, 4> current_joints_;
+  std::array<double, 4> current_joints_{};
+  std::chrono::system_clock::time_point joint_stamp_{};
   std::shared_ptr<RealTimeData> rt_data_;
   std::atomic<bool> is_running_;
   std::unique_ptr<std::thread> thread_;
@@ -63,6 +65,8 @@ public:
   bool isActive();
 
   void getCurrentJointStates(std::array<double, 4> &);
+  bool getCurrentJointStates(
+    std::array<double, 4> &, std::chrono::system_clock::time_point &);
   void getCurrentEndPose(Pose &);
   bool getExternalForce(std::array<double, 6> &);
   bool getRealtimeData(RealTimeData &);
@@ -76,6 +80,7 @@ public:
 
 private:
   void recvData();
+  void clearFeedback();
 
   ExternalForceEstimator::SharedPtr estimator_;
   std::array<double, 6> external_force_{};

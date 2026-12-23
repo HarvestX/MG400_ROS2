@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 630" width="700" height="630" role="img" aria-label="MG400 robot modes from startup to motion. An alarm in any mode leads to ERROR." font-family="Arial, Liberation Sans, sans-serif" font-size="18" text-anchor="middle" fill="#1b354b">
+  <defs>
+    <marker id="mg400-arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#355573"/>
+    </marker>
+    <marker id="mg400-alarm" viewBox="0 0 10 10" refX="9" refY="5" orient="auto" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#b93c32"/>
+    </marker>
+  </defs>
+  <rect width="700" height="630" rx="14" fill="#fff"/>
+  <rect x="5" y="5" width="690" height="485" rx="16" fill="#f4f8fb" stroke="#b7cad9" stroke-width="1.8"/>
+  <g stroke="#355573" stroke-width="2.4" fill="none" marker-end="url(#mg400-arrow)">
+    <path d="M350 86 V136"/>
+    <path d="M329 198 V254"/>
+    <path d="M371 256 V200"/>
+    <path d="M260 286 H145 Q129 286 129 302 V408"/>
+    <path d="M171 410 V364 Q171 348 187 348 H295 Q311 348 311 332 V318"/>
+    <path d="M440 286 H555 Q571 286 571 302 V408"/>
+    <path d="M529 410 V364 Q529 348 513 348 H405 Q389 348 389 332 V318"/>
+  </g>
+  <g fill="#355573">
+    <text x="364" y="118" text-anchor="start">Startup</text>
+    <text x="315" y="233" text-anchor="end">Enable robot</text>
+    <text x="385" y="233" text-anchor="start">Disable robot</text>
+    <text x="194" y="272">Motion starts</text>
+    <text x="241" y="374">Motion ends</text>
+    <text x="506" y="272">Start jog</text>
+    <text x="459" y="374">Stop jog</text>
+  </g>
+  <g stroke-width="1.8" stroke="#7892a9" fill="#fff">
+    <rect x="260" y="26" width="180" height="60" rx="12"/>
+    <rect x="260" y="138" width="180" height="60" rx="12"/>
+    <rect x="260" y="256" width="180" height="60" rx="12" fill="#07675f" stroke="#066159"/>
+    <rect x="60" y="410" width="180" height="60" rx="12" fill="#ebf4ff" stroke="#3875ae"/>
+    <rect x="460" y="410" width="180" height="60" rx="12" fill="#ebf4ff" stroke="#3875ae"/>
+  </g>
+  <g font-size="23" font-family="monospace" font-weight="bold">
+    <text x="350" y="64">INIT</text>
+    <text x="350" y="176">DISABLED</text>
+    <text x="350" y="294" fill="white">ENABLE</text>
+    <text x="150" y="448">RUNNING</text>
+    <text x="550" y="448">JOG</text>
+  </g>
+  <path d="M350 490 V552" stroke="#b93c32" stroke-width="2.4" marker-end="url(#mg400-alarm)"/>
+  <text x="365" y="528" text-anchor="start" fill="#992f25">Alarm raised in any mode</text>
+  <rect x="260" y="554" width="180" height="60" rx="12" fill="#fff1ee" stroke="#c45348" stroke-width="1.8"/>
+  <text x="350" y="592" font-family="monospace" font-weight="bold" font-size="23" fill="#a52c25">ERROR</text>
+</svg>

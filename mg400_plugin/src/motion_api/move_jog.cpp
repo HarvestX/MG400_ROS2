@@ -14,6 +14,8 @@
 
 #include "mg400_plugin/motion_api/move_jog.hpp"
 
+#include <string>
+
 namespace mg400_plugin
 {
 void MoveJog::configure(
@@ -45,18 +47,48 @@ void MoveJog::configure(
 
 void MoveJog::onServiceCall(
   const ServiceT::Request::SharedPtr req,
-  ServiceT::Response::SharedPtr)
+  ServiceT::Response::SharedPtr res)
 {
-  if (this->mg400_interface_->ok()) {
-    try {
-      this->commander_->moveJog(req->jog.jog_mode);
-    } catch (const std::runtime_error & ex) {
-      RCLCPP_ERROR(this->node_logging_if_->get_logger(), ex.what());
-    } catch (...) {
-      RCLCPP_ERROR(this->node_logging_if_->get_logger(), "Interface Error");
+  res->error_id = -1;
+  const bool stop = req->jog.jog_mode.empty();
+  if (stop) {
+    std::string reason;
+    if (!this->mg400_interface_ || !this->mg400_interface_->canStopJog(&reason)) {
+      this->logMotionRejection("MoveJog", reason);
+      return;
     }
-  } else {
-    RCLCPP_ERROR(this->node_logging_if_->get_logger(), "MG400 is not connected");
+  } else if (!this->isMotionCommandReady("MoveJog")) {
+    return;
+  }
+
+  auto & driver = *this->mg400_interface_;
+  // The plugin survives a reconnect, but the previous jog authority does not.
+  const bool already_held = this->authority_ && driver.isMotionAuthorityActive(*this->authority_);
+  if (already_held && !stop) {
+    this->logMotionRejection("MoveJog", "jog already active");
+    return;
+  }
+  if (!already_held) {
+    this->authority_ = driver.tryAcquireMotionAuthority(mg400_interface::MotionType::JOG);
+    if (!this->authority_) {
+      this->logMotionRejection("MoveJog", "motion authority unavailable");
+      return;
+    }
+  }
+
+  try {
+    this->commander_->moveJog(req->jog.jog_mode);
+    res->error_id = 0;
+  } catch (const std::runtime_error & ex) {
+    RCLCPP_ERROR(this->node_logging_if_->get_logger(), "%s", ex.what());
+  } catch (...) {
+    RCLCPP_ERROR(this->node_logging_if_->get_logger(), "Interface Error");
+  }
+
+  const bool sent = res->error_id == 0;
+  if ((sent && stop) || (!sent && !already_held)) {
+    driver.releaseMotionAuthority(*this->authority_);
+    this->authority_.reset();
   }
 }
 }  // namespace mg400_plugin

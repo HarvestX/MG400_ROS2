@@ -44,13 +44,18 @@ The following API interface plugin will be loaded by default
   - `ToolDOExecute`
   - `ToolDI`
 - Motion API
-  - `CommandQueue` (detailed [here](../doc/ComanndQueue.md))
+  - `CommandQueue`
   - `JointMovJ`
   - `MoveJog`
   - `MovJ`
   - `MovJIO`
   - `MovL`
   - `MovLIO`
+
+### Robot mode
+
+The `robot_mode` topic publishes the MG400's raw `RobotMode` while realtime
+feedback is available.
 
 ## Joint State Publisher Gui
 

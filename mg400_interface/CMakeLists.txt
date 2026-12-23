@@ -7,6 +7,7 @@ endif()
 
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
+find_package(Boost REQUIRED)
 
 # ===================================================================
 set(TARGET ${PROJECT_NAME})
@@ -20,10 +21,13 @@ ament_auto_add_library(
       ./src/external_force_estimator.cpp
       ./src/joint_handler.cpp
       ./src/mg400_interface.cpp
+      ./src/motion_authority_manager.cpp
       ./src/tcp_interface/dashboard_tcp_interface.cpp
       ./src/tcp_interface/motion_tcp_interface.cpp
       ./src/tcp_interface/realtime_feedback_tcp_interface.cpp
       ./src/tcp_interface/tcp_socket_handler.cpp)
+target_compile_features(${TARGET} PUBLIC cxx_std_17)
+target_include_directories(${TARGET} SYSTEM PRIVATE ${Boost_INCLUDE_DIRS})
 set_property(TARGET ${TARGET} PROPERTY POSITION_INDEPENDENT_CODE ON)
 # ===================================================================
 
@@ -52,11 +56,14 @@ if(BUILD_TESTING)
 
   set(TEST_TARGETS
     test_error_msg_generator
-    test_joint_handler)
+    test_joint_handler
+    test_mg400_interface
+    test_motion_authority_manager)
   foreach(TARGET ${TEST_TARGETS})
     ament_add_gtest(${TARGET} test/src/${TARGET}.cpp)
     target_link_libraries(${TARGET} ${PROJECT_NAME})
   endforeach()
+  target_include_directories(test_mg400_interface PRIVATE src)
 
   set(TEST_TARGETS
     test_response_parser

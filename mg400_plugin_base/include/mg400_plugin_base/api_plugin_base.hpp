@@ -17,6 +17,7 @@
 
 #include <cinttypes>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 
@@ -24,6 +25,7 @@
 #include <rclcpp/node_interfaces/node_base_interface.hpp>
 #include <rclcpp/node_interfaces/node_logging_interface.hpp>
 #include <rclcpp/node_interfaces/node_services_interface.hpp>
+#include <rclcpp/node_interfaces/node_topics_interface.hpp>
 #include <mg400_interface/mg400_interface.hpp>
 #include <mg400_msgs/msg/robot_mode.hpp>
 
@@ -58,6 +60,8 @@ public:
     const rclcpp::node_interfaces::NodeServicesInterface::SharedPtr,
     const rclcpp::node_interfaces::NodeWaitablesInterface::SharedPtr,
     const mg400_interface::MG400Interface::SharedPtr) = 0;
+
+  virtual void configureTopics(rclcpp::node_interfaces::NodeTopicsInterface::SharedPtr) {}
 
 protected:
   bool configure_base(
@@ -103,6 +107,26 @@ class MotionApiPluginBase
   : public ApiPluginBase<mg400_interface::MotionCommander>
 {
 protected:
+  std::mutex authority_mutex_;
+  std::optional<mg400_interface::MotionAuthority> authority_;
+
+  bool isMotionCommandReady(const char * command_name) const
+  {
+    std::string reason;
+    if (!this->mg400_interface_ || !this->mg400_interface_->canStartMotion(&reason)) {
+      this->logMotionRejection(command_name, reason);
+      return false;
+    }
+    return true;
+  }
+
+  void logMotionRejection(const char * command_name, const std::string & reason) const
+  {
+    RCLCPP_ERROR(
+      this->node_logging_if_->get_logger(), "%s rejected: %s", command_name,
+      this->mg400_interface_ ? reason.c_str() : "no MG400 interface");
+  }
+
   std::optional<uint64_t> getCompletionMode() const
   {
     uint64_t mode;

@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="740" viewBox="0 0 1160 740"
+     role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif"
+     font-size="20" text-anchor="middle" fill="#1b354b">
+  <title id="title">MG400 ROS 2 driver architecture</title>
+  <desc id="desc">MG400Node hosts dashboard plugins, motion plugins and publisher timers.
+    MG400Interface connects to the MG400 Firmware through three parallel TCP interfaces. Motion plugins and publisher timers each have two separate inputs.
+    Green arrows carry realtime feedback. Blue arrows carry results from
+    AdditionalCalculator.</desc>
+  <defs>
+    <marker id="command" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"
+            markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#355573"/>
+    </marker>
+    <marker id="reply" viewBox="0 0 10 10" refX="1" refY="5" orient="auto"
+            markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse">
+      <path d="M10 0 0 5 10 10Z" fill="#355573"/>
+    </marker>
+    <marker id="feedback" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"
+            markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#07675f"/>
+    </marker>
+    <marker id="result" viewBox="0 0 10 10" refX="9" refY="5" orient="auto"
+            markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse">
+      <path d="M0 0 10 5 0 10Z" fill="#3466ad"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="740" fill="#fff" rx="16"/>
+  <g stroke="#b7cad9" stroke-width="1.8" fill="#f4f8fb">
+    <rect x="12" y="12" width="1136" height="66" rx="15"/>
+    <rect x="12" y="162" width="1136" height="94" rx="16"/>
+    <rect x="12" y="370" width="1136" height="212" rx="16"/>
+  </g>
+  <rect x="12" y="650" width="1136" height="78" rx="15" fill="#1b354b"/>
+  <g text-anchor="start" font-size="23" font-weight="bold">
+    <text x="32" y="53">ROS 2 clients</text>
+    <text x="32" y="217">MG400Node</text>
+    <text x="32" y="458">MG400Interface</text>
+    <text x="32" y="697" fill="#fff">MG400 Firmware</text>
+    <path d="M32 476 H220" stroke="#b7cad9" stroke-width="1.6"/>
+    <text x="32" y="508" fill="#355573" font-size="16">MotionAuthorityManager</text>
+  </g>
+
+  <!-- ROS endpoints and the plugins that provide them. -->
+  <text x="682" y="52">Application nodes, RViz panels and joystick controls</text>
+  <g font-size="18" text-anchor="start" fill="#355573">
+    <text x="298" y="111">Service example</text>
+    <text x="568" y="111">Action example</text>
+    <text x="826" y="111" fill="#07675f">Topic examples</text>
+    <g font-family="Liberation Mono, monospace" font-weight="bold">
+      <text x="298" y="139">enable_robot</text>
+      <text x="568" y="139">joint_mov_j</text>
+      <text x="826" y="139" fill="#07675f">joint_states, robot_mode</text>
+    </g>
+  </g>
+  <g fill="#fff" stroke="#7892a9" stroke-width="1.7">
+    <rect x="236" y="178" width="254" height="62" rx="11"/>
+    <rect x="506" y="178" width="254" height="62" rx="11"/>
+    <rect x="776" y="178" width="354" height="62" rx="11" fill="#eaf7f4" stroke="#268477"/>
+  </g>
+  <g font-size="21" font-weight="bold">
+    <text x="363" y="216">Dashboard plugins</text>
+    <text x="633" y="216">Motion plugins</text>
+    <text x="953" y="216" fill="#07675f">Publisher timers</text>
+  </g>
+
+  <!-- Commanders and optional feedback processing. -->
+  <g fill="#fff" stroke="#7892a9" stroke-width="1.7">
+    <rect x="236" y="388" width="254" height="62" rx="11"/>
+    <rect x="506" y="388" width="254" height="62" rx="11"/>
+    <rect x="874" y="388" width="256" height="62" rx="11" stroke="#3466ad" stroke-dasharray="7 5"/>
+  </g>
+  <g font-weight="bold">
+    <text x="363" y="426">DashboardCommander</text>
+    <text x="633" y="426">MotionCommander</text>
+    <text x="1002" y="426" fill="#3466ad">AdditionalCalculator</text>
+  </g>
+
+  <!-- The three TCP interfaces occupy the same row, directly above their ports. -->
+  <g fill="#fff" stroke="#7892a9" stroke-width="1.7">
+    <rect x="236" y="502" width="254" height="62" rx="11"/>
+    <rect x="506" y="502" width="254" height="62" rx="11"/>
+    <rect x="776" y="502" width="354" height="62" rx="11" fill="#eaf7f4" stroke="#268477"/>
+  </g>
+  <g font-weight="bold">
+    <text x="363" y="540">DashboardTcpInterface</text>
+    <text x="633" y="540">MotionTcpInterface</text>
+    <text x="953" y="540" fill="#07675f">RealtimeFeedbackTcpInterface</text>
+  </g>
+  <g fill="#fff" font-size="21" font-weight="bold">
+    <text x="363" y="696">Dashboard</text>
+    <text x="633" y="696">Motion</text>
+    <text x="953" y="696">Realtime feedback</text>
+  </g>
+
+  <g fill="none" stroke="#355573" stroke-width="2.5" marker-end="url(#command)">
+    <g marker-start="url(#reply)">
+      <path d="M282 80 V176"/>
+      <path d="M552 80 V176"/>
+      <path d="M363 242 V386"/>
+      <path d="M363 452 V500"/>
+      <path d="M363 566 V648"/>
+    </g>
+    <path d="M583 242 V386"/>
+    <path d="M633 452 V500"/>
+    <path d="M633 566 V648"/>
+  </g>
+  <g font-size="18" text-anchor="start" fill="#355573">
+    <text x="378" y="308">Request</text>
+    <text x="378" y="330">and reply</text>
+    <text x="567" y="319" text-anchor="end">Command</text>
+    <text x="378" y="622">TCP 29999</text>
+    <text x="648" y="622">TCP 30003</text>
+  </g>
+
+  <!-- The receiver supplies both consumers and the optional calculator. -->
+  <g fill="none" stroke="#07675f" stroke-width="2.8" marker-end="url(#feedback)">
+    <path d="M953 648 V566"/>
+    <path d="M1002 500 V452"/>
+    <path d="M824 500 V340" marker-end="none"/>
+    <path d="M824 340 H666 Q652 340 652 326 V242"/>
+    <path d="M824 340 H926 Q940 340 940 326 V242"/>
+    <path d="M810 176 V80"/>
+  </g>
+  <g fill="#07675f">
+    <circle cx="824" cy="340" r="5"/>
+    <text x="824" y="328" font-size="18">Feedback</text>
+    <text x="968" y="622" text-anchor="start" font-size="18">TCP 30004</text>
+  </g>
+
+  <!-- Calculator results cross the feedback path without connecting to it. -->
+  <path d="M925 291 H955" stroke="#fff" stroke-width="14"/>
+  <g fill="none" stroke="#3466ad" stroke-width="2.8" marker-end="url(#result)">
+    <path d="M1002 386 V242"/>
+    <path d="M1002 291 H728 Q714 291 714 277 V242"/>
+  </g>
+  <g fill="#3466ad">
+    <circle cx="1002" cy="291" r="5"/>
+    <text x="824" y="279" font-size="18">Results</text>
+  </g>
+</svg>

@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+
 #include <gmock/gmock.h>
 #include <mg400_interface/commander/motion_commander.hpp>
 
@@ -95,6 +99,26 @@ TEST_F(TestMotionCommander, JointMovJ2)
       StrEq(
         "JointMovJ(90.000,90.000,90.000,90.000,SpeedJ=100,AccJ=50,CP=10)"))).Times(1);
   commander->jointMovJ(M_PI_2, M_PI_2, M_PI_2, M_PI_2, 100, 50, 10);
+}
+
+TEST_F(TestMotionCommander, ServoJ)
+{
+  EXPECT_CALL(
+    mock, sendCommand(
+      StrEq(
+        "ServoJ(90.000000,-45.000000,0.000000,180.000000,t=0.0500)\n")));
+  commander->servoJ({M_PI_2, -M_PI_4, 0.0, M_PI}, 0.05);
+}
+
+TEST_F(TestMotionCommander, ServoJRejectsInvalidTarget)
+{
+  EXPECT_CALL(mock, sendCommand(_)).Times(0);
+  EXPECT_THROW(
+    commander->servoJ({std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0, 0.0}, 0.1),
+    std::invalid_argument);
+  EXPECT_THROW(
+    commander->servoJ({0.0, 0.0, 0.0, 0.0}, 0.001),
+    std::invalid_argument);
 }
 
 TEST_F(TestMotionCommander, MovLIO) {

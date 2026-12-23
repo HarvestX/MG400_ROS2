@@ -14,6 +14,8 @@
 
 #include "mg400_plugin/motion_api/joint_mov_j.hpp"
 
+#include <rcpputils/scope_exit.hpp>
+
 #include "goal_error_joint.hpp"
 
 namespace mg400_plugin
@@ -54,21 +56,20 @@ void JointMovJ::configure(
 rclcpp_action::GoalResponse JointMovJ::handle_goal(
   const rclcpp_action::GoalUUID & /*uuid*/, ActionT::Goal::ConstSharedPtr /*goal*/)
 {
-  if (!this->mg400_interface_->ok()) {
-    RCLCPP_ERROR(
-      this->node_logging_if_->get_logger(), "MG400 is not connected");
+  if (!this->isMotionCommandReady("JointMovJ")) {
     return rclcpp_action::GoalResponse::REJECT;
   }
 
-  using RobotMode = mg400_msgs::msg::RobotMode;
-  if (!this->mg400_interface_->realtime_tcp_interface->isRobotMode(RobotMode::ENABLE)) {
-    uint64_t mode;
-    this->mg400_interface_->realtime_tcp_interface->getRobotMode(mode);
-    RCLCPP_ERROR(
-      this->node_logging_if_->get_logger(), "Robot mode is not enabled: mode is %ld", mode);
+  std::lock_guard<std::mutex> lock(this->authority_mutex_);
+  if (this->authority_) {
     return rclcpp_action::GoalResponse::REJECT;
   }
-
+  this->authority_ =
+    this->mg400_interface_->tryAcquireMotionAuthority(mg400_interface::MotionType::MOVE);
+  if (!this->authority_) {
+    this->logMotionRejection("JointMovJ", "motion authority unavailable");
+    return rclcpp_action::GoalResponse::REJECT;
+  }
   return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
 }
 
@@ -91,6 +92,13 @@ void JointMovJ::handle_accepted(
 
 void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
 {
+  auto release_authority = rcpputils::make_scope_exit(
+    [this]() {
+      std::lock_guard<std::mutex> lock(this->authority_mutex_);
+      this->mg400_interface_->releaseMotionAuthority(*this->authority_);
+      this->authority_.reset();
+    });
+
   rclcpp::Rate control_freq(10);  // Hz
 
   const auto & goal = goal_handle->get_goal();
@@ -119,6 +127,11 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
     return;
   }
 
+  if (!this->isMotionCommandReady("JointMovJ")) {
+    goal_handle->abort(result);
+    return;
+  }
+
   // send JointMovJ command
   try {
     int8_t speed_j = -1;
@@ -143,7 +156,7 @@ void JointMovJ::execute(const std::shared_ptr<GoalHandle> goal_handle)
       goal_angles[0], goal_angles[1], goal_angles[2], goal_angles[3], speed_j, acc_j, cp);
   } catch (const std::exception & e) {
     RCLCPP_ERROR(
-      this->node_logging_if_->get_logger(), e.what());
+      this->node_logging_if_->get_logger(), "%s", e.what());
     return;
   }
 

@@ -4,14 +4,14 @@ This package contains C++ and Python command-line tools for MG400 operation,
 kinematics checks and offline parameter identification. Source the ROS workspace
 after building it, then run commands from any working directory with `ros2 run`.
 
-| Command | Purpose |
-| --- | --- |
-| `param_identify` | Fit current bias and posture compensation from MCAP and YAML recordings. |
-| `command_sender` | Replay command logs through the robot's TCP interfaces; supports `--dry-run`. |
-| `compare_positive_inverse_solution` | Check the robot's PositiveSolution/InverseSolution TCP responses. |
-| `command_queue_client` | Send the configured command sequence through the ROS command queue action. |
-| `validate_kinematics_with_solutions` | Compare local kinematics with the robot's ROS solution services. |
-| `mg400_kinematics_cli` | Evaluate local forward or inverse kinematics. |
+| Command                              | Purpose                                                                       |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `param_identify`                     | Fit current bias and posture compensation from MCAP and YAML recordings.      |
+| `command_sender`                     | Replay command logs through the robot's TCP interfaces; supports `--dry-run`. |
+| `compare_positive_inverse_solution`  | Check the robot's PositiveSolution/InverseSolution TCP responses.             |
+| `command_queue_client`               | Send the configured command sequence through the ROS command queue action.    |
+| `validate_kinematics_with_solutions` | Compare local kinematics with the robot's ROS solution services.              |
+| `mg400_kinematics_cli`               | Evaluate local forward or inverse kinematics.                                 |
 
 ## Parameter identification
 
@@ -58,7 +58,7 @@ ros2 run mg400_tools command_sender \
 
 `config/commands.yaml` configures the C++ `command_queue_client`; the TCP
 `command_sender` reads text command logs. These tools use different interfaces
-and input formats. See the [command queue documentation](../doc/ComanndQueuePlugin.md).
+and input formats.
 
 Evaluate local forward kinematics, with joint angles in degrees:
 
