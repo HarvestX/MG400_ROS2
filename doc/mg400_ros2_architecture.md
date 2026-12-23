@@ -114,10 +114,9 @@ Plugins acquire and release authority through `MG400Interface`.
    calls `MotionAuthorityManager::tryAcquire()`. The manager checks
    availability and grants authority in one atomic operation. On success,
    the plugin receives a `MotionAuthority`.
-2. While **holding** authority, the plugin supplies its `MotionAuthority`
-   with each command. The driver checks that `id` and `type` match the
-   active grant and that the command meets its execution requirements.
-   Authority cannot change between these checks and the end of the TCP write.
+2. While **holding** authority, the plugin keeps its `MotionAuthority`
+   for the entire operation and sends commands directly through
+   `MotionCommander`. The manager rejects competing requests for authority.
 3. To **release** authority, the plugin supplies the same `MotionAuthority`.
    `MG400Interface` calls `MotionAuthorityManager::release()`, which
    releases authority only if both `id` and `type` match the active grant.
@@ -146,20 +145,6 @@ After accepting a `MOVE` goal, the motion plugin takes the following steps.
 2. It uses realtime feedback to check whether its completion criteria are met.
 3. Once all motions are complete, it marks the goal as `SUCCEEDED` and
    releases motion authority.
-
-### Action cancellation
-
-When a motion plugin accepts a cancellation request for a `MOVE` goal,
-it takes the following steps.
-
-1. It stops issuing motion commands for that goal.
-2. It retains motion authority while attempting to send `ResetRobot()`.
-   If it cannot send the command, it logs a warning.
-3. It marks the goal as `CANCELED` and releases motion authority,
-   even if it could not send `ResetRobot()`.
-
-The plugin does not wait for feedback confirming that the robot has stopped.
-The robot may still be moving when the client receives the `CANCELED` result.
 
 ### Available plugins
 

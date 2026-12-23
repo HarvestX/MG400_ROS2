@@ -129,8 +129,7 @@ targets. Each command carries four angles in degrees and the execution
 time `t` for that target.
 
 `MoveJog()` with no argument stops jogging. The `move_jog` service sends
-this command when `jog.jog_mode` is empty. `ResetRobot()` requests a stop
-and clears the pending motion queue.
+this command when `jog.jog_mode` is empty.
 
 ## Digital I/O
 
