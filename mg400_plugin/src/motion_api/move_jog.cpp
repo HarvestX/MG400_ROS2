@@ -50,7 +50,8 @@ void MoveJog::onServiceCall(
   ServiceT::Response::SharedPtr res)
 {
   res->error_id = -1;
-  if (req->jog.jog_mode.empty()) {
+  const bool stop = req->jog.jog_mode.empty();
+  if (stop) {
     std::string reason;
     if (!this->mg400_interface_ || !this->mg400_interface_->canStopJog(&reason)) {
       this->logMotionRejection("MoveJog", reason);
@@ -60,6 +61,21 @@ void MoveJog::onServiceCall(
     return;
   }
 
+  auto & driver = *this->mg400_interface_;
+  // The plugin survives a reconnect, but the previous jog authority does not.
+  const bool already_held = this->authority_ && driver.isMotionAuthorityActive(*this->authority_);
+  if (already_held && !stop) {
+    this->logMotionRejection("MoveJog", "jog already active");
+    return;
+  }
+  if (!already_held) {
+    this->authority_ = driver.tryAcquireMotionAuthority(mg400_interface::MotionType::JOG);
+    if (!this->authority_) {
+      this->logMotionRejection("MoveJog", "motion authority unavailable");
+      return;
+    }
+  }
+
   try {
     this->commander_->moveJog(req->jog.jog_mode);
     res->error_id = 0;
@@ -67,6 +83,12 @@ void MoveJog::onServiceCall(
     RCLCPP_ERROR(this->node_logging_if_->get_logger(), "%s", ex.what());
   } catch (...) {
     RCLCPP_ERROR(this->node_logging_if_->get_logger(), "Interface Error");
+  }
+
+  const bool sent = res->error_id == 0;
+  if ((sent && stop) || (!sent && !already_held)) {
+    driver.releaseMotionAuthority(*this->authority_);
+    this->authority_.reset();
   }
 }
 }  // namespace mg400_plugin

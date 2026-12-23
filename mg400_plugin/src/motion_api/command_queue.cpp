@@ -16,6 +16,8 @@
 
 #include <algorithm>
 
+#include <rcpputils/scope_exit.hpp>
+
 namespace mg400_plugin
 {
 
@@ -70,6 +72,16 @@ rclcpp_action::GoalResponse CommandQueue::handle_goal(
     return rclcpp_action::GoalResponse::REJECT;
   }
 
+  std::lock_guard<std::mutex> lock(this->authority_mutex_);
+  if (this->authority_) {
+    return rclcpp_action::GoalResponse::REJECT;
+  }
+  this->authority_ =
+    this->mg400_interface_->tryAcquireMotionAuthority(mg400_interface::MotionType::MOVE);
+  if (!this->authority_) {
+    this->logMotionRejection("CommandQueue", "motion authority unavailable");
+    return rclcpp_action::GoalResponse::REJECT;
+  }
   return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
 }
 
@@ -92,6 +104,13 @@ void CommandQueue::handle_accepted(
 
 void CommandQueue::execute(const std::shared_ptr<GoalHandle> goal_handle)
 {
+  auto release_authority = rcpputils::make_scope_exit(
+    [this]() {
+      std::lock_guard<std::mutex> lock(this->authority_mutex_);
+      this->mg400_interface_->releaseMotionAuthority(*this->authority_);
+      this->authority_.reset();
+    });
+
   rclcpp::Rate control_freq(10);  // Hz
 
   const auto & goal = goal_handle->get_goal();

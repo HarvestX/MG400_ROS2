@@ -14,6 +14,8 @@
 
 #include "mg400_plugin/motion_api/mov_jio.hpp"
 
+#include <rcpputils/scope_exit.hpp>
+
 #include "goal_error_pose.hpp"
 
 namespace mg400_plugin
@@ -64,19 +66,30 @@ rclcpp_action::GoalResponse MovJIO::handle_goal(
     return rclcpp_action::GoalResponse::REJECT;
   }
 
-  // tf (from goal->pose to this->tf_goal_)
+  geometry_msgs::msg::PoseStamped tf_goal;
   try {
     TFManager & tf_manager = TFManager::getInstance();
     auto tf_buffer = tf_manager.getBuffer();
     const auto transform = tf_buffer->lookupTransform(
       this->mg400_interface_->realtime_tcp_interface->frame_id_prefix + "mg400_origin_link",
       goal->pose.header.frame_id, rclcpp::Time(0));
-    tf2::doTransform(goal->pose, this->tf_goal_, transform);
+    tf2::doTransform(goal->pose, tf_goal, transform);
   } catch (const tf2::TransformException & e) {
     RCLCPP_ERROR(this->node_logging_if_->get_logger(), e.what());
     return rclcpp_action::GoalResponse::REJECT;
   }
 
+  std::lock_guard<std::mutex> lock(this->authority_mutex_);
+  if (this->authority_) {
+    return rclcpp_action::GoalResponse::REJECT;
+  }
+  this->authority_ =
+    this->mg400_interface_->tryAcquireMotionAuthority(mg400_interface::MotionType::MOVE);
+  if (!this->authority_) {
+    this->logMotionRejection("MovJIO", "motion authority unavailable");
+    return rclcpp_action::GoalResponse::REJECT;
+  }
+  this->tf_goal_ = tf_goal;
   return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
 }
 
@@ -99,6 +112,13 @@ void MovJIO::handle_accepted(
 
 void MovJIO::execute(const std::shared_ptr<GoalHandle> goal_handle)
 {
+  auto release_authority = rcpputils::make_scope_exit(
+    [this]() {
+      std::lock_guard<std::mutex> lock(this->authority_mutex_);
+      this->mg400_interface_->releaseMotionAuthority(*this->authority_);
+      this->authority_.reset();
+    });
+
   rclcpp::Rate control_freq(10);  // Hz
 
   const auto & goal = goal_handle->get_goal();

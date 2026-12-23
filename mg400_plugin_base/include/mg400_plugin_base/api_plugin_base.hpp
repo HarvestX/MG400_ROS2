@@ -17,6 +17,7 @@
 
 #include <cinttypes>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 
@@ -106,6 +107,9 @@ public:
   using SharedPtr = std::shared_ptr<MotionApiPluginBase>;
 
 protected:
+  std::mutex authority_mutex_;
+  std::optional<mg400_interface::MotionAuthority> authority_;
+
   bool isMotionCommandReady(const char * command_name) const
   {
     std::string reason;
