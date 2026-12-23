@@ -94,6 +94,12 @@ In `handle_goal()`, it validates the goal and tries to acquire authority.
 If acquisition fails, the plugin returns `REJECT`. Otherwise, it binds
 the authority to the goal and returns `ACCEPT_AND_EXECUTE`.
 
+**A ServoJ session holds `SERVO_J` authority between service calls.**
+When the robot is in `ENABLE`, `start_servo_j_session` tries to acquire
+authority. On success, it returns the authority UUID in `id`. The client
+passes the same `id` to `end_servo_j_session`. A mismatched ID leaves
+the active session unchanged.
+
 ### Identifying motion authority
 
 A `JointMovJ` goal and a subsequent `CommandQueue` goal both use `MOVE`.
@@ -185,12 +191,14 @@ prefix from class names.
 
 #### Motion
 
-| Plugin         | ROS 2 endpoint  | Type    | Loaded by default |
-| -------------- | --------------- | ------- | ----------------- |
-| `CommandQueue` | `command_queue` | Action  | Yes               |
-| `JointMovJ`    | `joint_mov_j`   | Action  | Yes               |
-| `MoveJog`      | `move_jog`      | Service | Yes               |
-| `MovJ`         | `mov_j`         | Action  | Yes               |
-| `MovJIO`       | `mov_jio`       | Action  | Yes               |
-| `MovL`         | `mov_l`         | Action  | Yes               |
-| `MovLIO`       | `mov_lio`       | Action  | Yes               |
+| Plugin         | ROS 2 endpoint          | Type    | Loaded by default |
+| -------------- | ----------------------- | ------- | ----------------- |
+| `CommandQueue` | `command_queue`         | Action  | Yes               |
+| `JointMovJ`    | `joint_mov_j`           | Action  | Yes               |
+| `MoveJog`      | `move_jog`              | Service | Yes               |
+| `MovJ`         | `mov_j`                 | Action  | Yes               |
+| `MovJIO`       | `mov_jio`               | Action  | Yes               |
+| `MovL`         | `mov_l`                 | Action  | Yes               |
+| `MovLIO`       | `mov_lio`               | Action  | Yes               |
+| `ServoJ`       | `start_servo_j_session` | Service | Yes               |
+| `ServoJ`       | `end_servo_j_session`   | Service | Yes               |

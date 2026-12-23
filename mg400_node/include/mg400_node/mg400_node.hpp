@@ -68,6 +68,7 @@ private:
     "mg400_plugin::MovJIO",
     "mg400_plugin::MovL",
     "mg400_plugin::MovLIO",
+    "mg400_plugin::ServoJ",
   };
 
   std::string ip_address_;

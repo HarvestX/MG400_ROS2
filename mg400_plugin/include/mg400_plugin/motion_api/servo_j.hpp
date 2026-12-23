@@ -1,0 +1,48 @@
+// Copyright 2026 HarvestX Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#ifndef MG400_PLUGIN__MOTION_API__SERVO_J_HPP_
+#define MG400_PLUGIN__MOTION_API__SERVO_J_HPP_
+
+#include <mg400_msgs/srv/end_servo_j_session.hpp>
+#include <mg400_msgs/srv/start_servo_j_session.hpp>
+#include <mg400_plugin_base/api_plugin_base.hpp>
+
+namespace mg400_plugin
+{
+class ServoJ final : public mg400_plugin_base::MotionApiPluginBase
+{
+public:
+  void configure(
+    const mg400_interface::MotionCommander::SharedPtr,
+    const rclcpp::node_interfaces::NodeBaseInterface::SharedPtr,
+    const rclcpp::node_interfaces::NodeClockInterface::SharedPtr,
+    const rclcpp::node_interfaces::NodeLoggingInterface::SharedPtr,
+    const rclcpp::node_interfaces::NodeServicesInterface::SharedPtr,
+    const rclcpp::node_interfaces::NodeWaitablesInterface::SharedPtr,
+    const mg400_interface::MG400Interface::SharedPtr) override;
+
+private:
+  using StartSession = mg400_msgs::srv::StartServoJSession;
+  using EndSession = mg400_msgs::srv::EndServoJSession;
+
+  rclcpp::Service<StartSession>::SharedPtr start_srv_;
+  rclcpp::Service<EndSession>::SharedPtr end_srv_;
+
+  void onStartSession(const StartSession::Request::SharedPtr, StartSession::Response::SharedPtr);
+  void onEndSession(const EndSession::Request::SharedPtr, EndSession::Response::SharedPtr);
+};
+}  // namespace mg400_plugin
+
+#endif  // MG400_PLUGIN__MOTION_API__SERVO_J_HPP_

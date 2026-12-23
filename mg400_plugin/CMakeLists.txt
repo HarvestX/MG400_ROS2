@@ -16,7 +16,7 @@ set(TARGETS
   motion_api)
 
 foreach(TARGET ${TARGETS})
-  file(GLOB MY_SRCS ./src/${TARGET}/*.cpp)
+  file(GLOB MY_SRCS CONFIGURE_DEPENDS ./src/${TARGET}/*.cpp)
   ament_auto_add_library(
     ${PROJECT_NAME}_${TARGET}
     SHARED

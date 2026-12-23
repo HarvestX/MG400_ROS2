@@ -1,0 +1,4 @@
+---
+bool success
+# Motion authority ID, valid only when success is true.
+unique_identifier_msgs/UUID id
